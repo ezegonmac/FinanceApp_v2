@@ -42,7 +42,7 @@
 - [x] 5.1 Update `docs/user-guide.md` if it describes the admin menu, and
   `.kiro/steering/structure.md` for the new `admin/users` route and
   `components/users` folder.
-- [ ] 5.2 On archive, update the Purpose of `openspec/specs/admin/spec.md`,
+- [x] 5.2 On archive, update the Purpose of `openspec/specs/admin/spec.md`,
   which says "for the single user".
 - [x] 5.3 Remove AUT-010 from `docs/product-backlog.md` and add the remaining
   ideas (change roles, reset passwords, deactivate users, last-administrator

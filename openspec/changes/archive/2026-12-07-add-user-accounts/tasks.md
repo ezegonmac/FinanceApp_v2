@@ -56,7 +56,7 @@
   the two variables seed the first administrator and can be removed after the
   first login.
 - [x] 5.2 Update `.kiro/steering/tech.md` and `.kiro/steering/product.md`.
-- [ ] 5.3 On archive, update the Purpose of
+- [x] 5.3 On archive, update the Purpose of
   `openspec/specs/authentication/spec.md`, which still says "single-user,
   credential-based", so it describes stored users.
 

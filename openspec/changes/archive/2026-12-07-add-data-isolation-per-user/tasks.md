@@ -144,7 +144,7 @@ second real user. The real two-user check is section 10.
   for `_lib/ownership.ts`.
 - [x] 11.2 Add the rule to `.kiro/steering/structure.md`: every route and page that
   reads personal data scopes it with the helpers.
-- [ ] 11.3 On archive, update the Purpose of `openspec/specs/authentication/spec.md`
+- [x] 11.3 On archive, update the Purpose of `openspec/specs/authentication/spec.md`
   if it still describes a single user, and `openspec/specs/accounts/spec.md` only if
   it contradicts the isolation rule.
 - [x] 11.4 Remove AUT-009 from `docs/product-backlog.md`.
