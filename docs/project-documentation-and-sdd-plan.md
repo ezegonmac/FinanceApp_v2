@@ -260,7 +260,11 @@ in `.kiro/steering/documentation-principles.md` so they apply automatically.
    undecided ideas until they become sufficiently concrete to describe an
    observable behavior or a well-scoped item.
 
-The central registry of these IDs and their status is `docs/product-backlog.md`.
+There is no separate ID registry. IDs live where the item lives: in
+`docs/product-backlog.md` while it is not built, in an OpenSpec change while it
+is being specified or implemented, and in `openspec/specs/` once it is
+implemented. To find the next free number for a prefix, search `openspec/`
+(specs, changes and archive) and the backlog for the highest existing number.
 
 ### 5.3. Requirements and Scenarios
 

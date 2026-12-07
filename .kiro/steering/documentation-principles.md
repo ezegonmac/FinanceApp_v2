@@ -71,8 +71,9 @@ that goes stale and duplicates information that lives elsewhere.
   (implemented / planned / candidate), references to OpenSpec changes or the
   backlog, migration notes ("tracked separately as a change"), or restatements
   of project-wide conventions (e.g. that IDs are permanent).
-- Keep that information in its proper home instead: implementation status and
-  roadmap in `docs/product-backlog.md`; migration state and decisions in
+- Keep that information in its proper home instead: unbuilt and candidate work
+  in `docs/product-backlog.md` (implemented behavior lives only in the spec);
+  migration state and decisions in
   `docs/current-state-assessment.md`; conventions in this file and the SDD plan.
 - A spec's `## Purpose` states what the capability is for, in behavioral terms
   only.
@@ -82,8 +83,11 @@ that goes stale and duplicates information that lives elsewhere.
 ## Requirement and backlog IDs
 
 These rules apply whenever a requirement or backlog item is created, moved, or
-reclassified. The central registry is `docs/product-backlog.md`; the full
-rationale lives in `docs/project-documentation-and-sdd-plan.md` (§5.2).
+reclassified. IDs live where the item lives: `docs/product-backlog.md` (not
+built yet), an OpenSpec change (in progress), or `openspec/specs/` (implemented).
+To find the next free number for a prefix, search `openspec/` (specs, changes,
+archive) and the backlog for the highest existing one. The full rationale lives
+in `docs/project-documentation-and-sdd-plan.md` (§5.2).
 
 - Assign every sufficiently defined functional requirement or backlog item a
   unique, permanent ID when it is defined, even before it is approved for

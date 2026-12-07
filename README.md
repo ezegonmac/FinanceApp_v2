@@ -19,10 +19,10 @@ Domain model (UML)
 # Features
 
 > **Legacy note.** This Features list is **legacy** and retained for historical
-> reference. The canonical functional backlog is now
-> [`docs/product-backlog.md`](docs/product-backlog.md), which carries permanent
-> requirement IDs and status. This list has not been fully migrated or
-> re-validated; prefer the backlog and OpenSpec specs for current status. See
+> reference. Unbuilt work is now tracked in
+> [`docs/product-backlog.md`](docs/product-backlog.md) with permanent IDs, and
+> implemented behavior lives in `openspec/specs/`. This list has not been fully
+> migrated or re-validated; prefer those two for current status. See
 > [Development Workflow](#development-workflow).
 
 Features that need further clarification can reference a spec file using `[spec:name]`:
@@ -373,7 +373,7 @@ changes.
 
 | Location | Responsibility |
 |---|---|
-| [`docs/product-backlog.md`](docs/product-backlog.md) | Central functional **backlog** and ID registry — including ideas not yet approved. Permanent IDs follow the project's [ID conventions](docs/project-documentation-and-sdd-plan.md). |
+| [`docs/product-backlog.md`](docs/product-backlog.md) | Functional **backlog**: planned, candidate and defect items that are not built yet, including ideas not yet approved. Permanent IDs follow the project's [ID conventions](docs/project-documentation-and-sdd-plan.md). |
 | `openspec/specs/` | **Canonical approved** functional specifications (what the system is agreed to do). |
 | `openspec/changes/` | Proposed and approved **changes** currently being specified or implemented. |
 | [`docs/`](docs/) | Project documentation: the SDD plan, the current-state assessment, discovery reports, and methodology. |
