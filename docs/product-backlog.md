@@ -47,10 +47,12 @@ archive) and this file for the highest existing number of that prefix.
 | MIL-001 | Financial milestones: invested amount, net worth, portfolio value and expense coverage, with progress and first-reached date. | Planned |
 | JOB-005 | Dedicated scheduled price-sync job for tracked assets. | Planned |
 | JOB-006 | Server cron automation for the daily job (operational). | Planned |
+| AUT-009 | Data isolation per user: every record that holds personal data belongs to one user and every query and page is scoped by the signed-in user, so one user cannot read or change another's data. `Month` stays a shared calendar row because it holds no personal data. Tables with personal data carry the owner (`Account`, `MonthBudget`, and any table not reachable through an account). Market data (assets, prices, exposure) stays shared. Open: how existing data is assigned to the first administrator, and which child tables also store the owner directly. Depends on the change `add-user-accounts`. | Planned |
+| AUT-010 | Administrator user management: an administrator creates users (including other administrators), changes roles, resets passwords and deactivates users, and the last administrator cannot be removed or demoted. The admin panel page, its server action (`app/admin/actions.ts`) and `/api/admin/*` check the administrator role themselves: today they rely only on the login check in the proxy and have no check of their own, so any signed-in user could run the daily job. The role is read from the database, not only from the session token, so a demotion takes effect at once. Must land before a second user can be created. An administrator manages users but cannot see other users' financial data (decided). Open: how a new user gets a first password (temporary password set by the administrator, or an invite link). Depends on `add-user-accounts`. | Planned |
+| JOB-007 | Run the daily job once per user, with the run record and idempotency keyed by user and Madrid date. Depends on AUT-009. | Planned |
 | ACC-008 | Shift-click on a row of the Accounts table does not open the account in a new tab. | Defect |
 | GEN-001 | Sort, filter and search the lists of accounts, transactions, incomes and expenses, beyond the existing month filter and pagination. | Planned |
 | MKT-008 | Currency on asset plots. The README reports that plots always show `$` and ignore the asset's currency. Checked so far: the price chart axis and marker detail card use the asset's currency, but marker tooltips show `$` for any currency other than EUR or GBP. Other plots are not checked yet. | Defect |
-| AUT-007 | **Security:** the login compares the password as plain text against the configured value instead of a hash. | Defect |
 | INV-009 | Deleting an asset that has investments probably fails with a 500, because `Investment.asset_id` has no cascade. Not run. | Defect |
 | INV-010 | A pending SELL is not rechecked against current holdings when it is processed, and cancelling a completed BUY does not check later SELLs, so holdings can become negative. | Defect |
 | INV-011 | `assets/[id]/position` returns zeros for an unknown asset instead of a 404. | Defect |
@@ -70,12 +72,14 @@ Too vague to specify, so they get no ID until they become concrete.
 - Prioritize icons and visual cues across the UI.
 - Improve the cleanliness and usability of the data-driven screens.
 - A calendar for visualizing dates.
+- Improve the user model beyond the simple one in `add-user-accounts` (id, email, password hash, role). Candidates: display name, active flag, last login, password change by the user.
+- Security hardening of authentication, to do after the basics: login rate limiting (none today), password reset, email verification, and session revocation (JWT sessions cannot be revoked before they expire).
 
 ## Candidate directions without an ID yet
 Source: a design discussion about lowering the barrier to start and maintain the
 app. These are kept without IDs on purpose: they may be split, merged or dropped.
-Assign an ID when an item becomes concrete, which will probably happen first for
-the multi-user foundation.
+Assign an ID when an item becomes concrete. The multi-user foundation already
+has IDs and a change.
 
 **Problem.** Starting requires entering every account balance and recurrent item
 by hand, checking that everything is coherent, and updating it every month.
@@ -84,17 +88,14 @@ the amount invested per product at month end. Item-level chat questions (for
 example "how much did I spend on food?") are out of scope for now.
 
 ### Multi-user foundation
-Do this before bank connections or imported data exist, because adding ownership
-afterwards means changing every table and query.
-- Users stored in the database, replacing the credentials in environment
-  variables (see AUT-007 for the current password handling).
-- `user_id` on every owned table, with every query scoped by it and uniqueness
-  constraints that include the user (for example `Month`: user, year, month).
-- Daily job runs per user.
-- Market data (assets and prices) stays shared.
-- Out of scope for now: signup flow, billing, email verification.
-- Likely split into separate changes: users and auth, then ownership scoping,
-  then per-user daily job.
+Users stored in the database with hashed passwords, then data ownership, then a
+per-user daily job. Do this before bank connections or imported data exist,
+because adding ownership afterwards means changing every table and query. Out of
+scope for now: signup flow, billing, email verification.
+- Users and login: OpenSpec change `add-user-accounts` (AUT-007, AUT-008).
+- Data isolation: AUT-009 in the items table above.
+- Administrator user management and admin-only pages: AUT-010 in the items table above.
+- Per-user daily job: JOB-007 in the items table above.
 
 ### Guided month-end close
 A screen prefilled from the previous month for entering month-end balances and
@@ -190,6 +191,7 @@ Not functional requirements, so they have no requirement IDs.
       units and price, disables itself while submitting, shows API errors, and
       resets and refreshes the table on success.
     - A cancel action on every row that is not already cancelled.
+- Fix the dev-log warning `unexpected export *` for `packages/db/generated/prisma/client.js`. Observed: `packages/db/src/index.ts` runs `export * from "../generated/prisma/client"`, and that generated file is CommonJS (`module.exports = { ...require('.') }`, from the `prisma-client-js` generator). Next.js reports it can't statically list the exports. Options not evaluated yet: list the export names in `index.ts`, or switch to Prisma's newer `prisma-client` generator, which emits ESM. It is a warning and the app runs.
 - Fix the 16 existing TypeScript errors (`DataTable` `headerClassName`,
   `ZodError.errors`, `refresh`, pagination index access). Check with
   `cd apps/web && npx tsc --noEmit`.
