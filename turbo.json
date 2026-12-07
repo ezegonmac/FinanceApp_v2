@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalEnv": ["DATABASE_URL"], 
+  "globalPassThroughEnv": ["COMSPEC"],
   "ui": "stream",
   "tasks": {
     "build": {
