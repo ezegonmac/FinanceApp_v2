@@ -6,4 +6,5 @@ const envSchema = z.object({
   AUTH_USER_PASSWORD: z.string().min(1, "AUTH_USER_PASSWORD is required"),
 });
 
+// AUT-001 Credential Login (configuration is validated when the module loads)
 export const env = envSchema.parse(process.env);

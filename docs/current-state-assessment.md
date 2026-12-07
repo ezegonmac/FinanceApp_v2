@@ -2688,3 +2688,42 @@ look-through with coverage). Allocation drift is proposed but not built.
   current value, descending), the timeframe selector and the asset detail chart
   exist, but the page layout is not specified. The empty-state wording from the
   legacy spec was not found in the components.
+
+
+---
+
+## Audit Addendum — Authentication & Access Control
+
+> Audit of the legacy `specs/basic-authentification.md` against the code.
+> `openspec/specs/authentication/spec.md` was rewritten from the code.
+
+### Added to the spec from code
+
+- Login page behavior: required fields, the generic "Invalid credentials"
+  message, the loading state, and the redirect of an already signed-in user.
+- Configuration validation: the three `AUTH_*` settings are validated when the
+  module loads, and the user email must be a valid address.
+- Sign-out (AUT-005): the navigation button ends the session and redirects to
+  the login page.
+- The internal endpoints reject every request when no secret is configured.
+
+### Where the legacy spec disagrees with the code
+
+- The 401 for API routes and the redirect for pages match.
+- "Missing env vars fail clearly at build time" is partly true: validation runs
+  when the module loads, not at build time.
+- Multi-user support, OAuth, password reset, rate limiting and 2FA remain out of
+  scope, as the legacy spec says. Passwords are compared as plain text.
+- Tampered-token and expired-session handling are left to the library defaults
+  and were not checked in this repo.
+
+### Security finding
+
+The middleware lets any path containing a dot skip authentication (meant for
+static files). Several route handlers parse their id segment with `Number(id)` or
+`parseInt(id)`, which accept values such as `1.0`. A request such as
+`GET /api/accounts/1.0` therefore passes the middleware without a session and is
+served by the handler. The same holds for the edit and delete methods of the
+`[id]` routes and for nested routes such as `/api/accounts/1.0/incomes`.
+This was found by reading both pieces of code. It has not been tried against a
+running app. Tracked as backlog item AUT-006.
