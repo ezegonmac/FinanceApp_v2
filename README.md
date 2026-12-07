@@ -5,7 +5,9 @@ It allows you to manage multiple bank accounts, investments, and transfers in on
 
 It is usual to own many bank accounts for different purposes: investing, saving up, daily usage... This makes difficult to track the money. To maintain good finances it is useful to have everything tracked in one place. This allows planning ahead and prevents that sense of moving money with no purpose.
 
+New to the app? Read the [User Guide](docs/user-guide.md) for an overview of what you can do and the main workflows.
 ## Index
+- [User Guide](docs/user-guide.md)
 - [Useful Links](#useful-links)
 - [Tech Stack](#tech-stack)
 - [Setup](#setup)
@@ -112,9 +114,8 @@ changes.
 | [`docs/product-backlog.md`](docs/product-backlog.md) | Functional **backlog**: planned, candidate and defect items that are not built yet, including ideas not yet approved. Permanent IDs follow the project's [ID conventions](docs/project-documentation-and-sdd-plan.md). |
 | `openspec/specs/` | **Canonical approved** functional specifications (what the system is agreed to do). |
 | `openspec/changes/` | Proposed and approved **changes** currently being specified or implemented. |
-| [`docs/`](docs/) | Project documentation: the SDD plan, the current-state assessment, discovery reports, and methodology. |
+| [`docs/`](docs/) | Project documentation: the SDD plan, the backlog, and methodology. |
 | `.kiro/steering/` | Persistent instructions and project context for Kiro. |
-| `/specs/` | **Legacy** free-form feature notes. Their content now lives in `openspec/specs/` and the backlog, and the folder is being removed. |
 
 ### Creating a new feature
 
