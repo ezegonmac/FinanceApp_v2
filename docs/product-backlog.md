@@ -48,3 +48,93 @@ archive) and this file for the highest existing number of that prefix.
 | JOB-005 | Dedicated scheduled price-sync job for tracked assets. | Planned |
 | JOB-006 | Server cron automation for the daily job (operational). | Planned |
 | MKT-008 | Asset plots ignore currency conversion and always show `$`. | Defect |
+
+## Drafts
+
+Detail carried over from the earlier free-form proposals for items that are
+planned but have no OpenSpec change yet. When an item is approved, use its draft
+as the starting point for `/opsx-propose` and delete the draft here.
+
+### PFA-006 Allocation drift
+
+**Goal.** Let the user define a target allocation for investment assets, compare
+it with the current portfolio allocation, highlight the drift, and suggest how a
+new contribution could be split to move closer to the target without selling.
+Displayed with a circular plot.
+
+**Requirements.**
+- Define a target percentage per portfolio asset; the total must equal 100%, and
+  a configuration that does not is rejected with a validation error.
+- Calculate the current allocation from the latest asset prices; if prices are
+  missing or stale, sync them first.
+- Show target, current allocation and drift (current minus target) per asset.
+- Accept a hypothetical contribution amount and suggest how to distribute it,
+  prioritizing underweight assets and never assigning money to overweight ones.
+
+**Edge cases.** An asset has no current price; an asset is held but has no target;
+a target asset has no position; the portfolio has no invested value; the
+contribution is zero or negative; the contribution cannot fully rebalance; an
+asset is overweight and could only be corrected by selling.
+
+**Out of scope.** Executing purchases or sales; sell-based rebalancing;
+tax-aware rebalancing; fees and purchase minimums; fractional-share
+restrictions; multi-currency or FX-adjusted allocation.
+
+**Notes.** Suggestions are derived data and are not persisted. Consider keeping
+target configuration separate from current positions. Multiple strategies or
+portfolios could come later.
+
+**Open question.** The original draft says targets must total 100%, and also that
+any remainder would be shown as "Other". These conflict and need a decision.
+
+### MIL-001 Financial milestones
+
+**Goal.** Track meaningful financial milestones (invested capital, net worth,
+portfolio value, progress against annual expenses) and show when they are
+reached. Nothing is implemented: there is no model, route or UI.
+
+**Requirements.**
+- Define a milestone by a metric and a target value. Supported metrics: total
+  invested amount, net worth, portfolio value, expense coverage.
+- Calculate progress, and show completed and upcoming milestones.
+- Record the first date a milestone was reached.
+- Re-evaluate incomplete milestones when a metric changes.
+- A completed milestone stays completed, with its original reached date, if the
+  metric later falls below the target.
+
+**Edge cases.** Insufficient historical data; a zero or negative target; a
+milestone created after its target was already reached; expense history too short
+for a reliable coverage figure; historical data changing so the original reached
+date is no longer valid.
+
+**Out of scope.** Social sharing; notifications or alerts; gamification;
+automatic goal creation or recommendations; forecasting when a milestone will be
+reached.
+
+**Notes.**
+- Possible model: `financial_milestones` with `metric`, `target_value`,
+  `reached_at`. Possible metrics: `INVESTED_AMOUNT`, `NET_WORTH`,
+  `PORTFOLIO_VALUE`, `EXPENSE_COVERAGE_MONTHS`.
+- Progress is `currentValue / targetValue * 100`, capped at 100% for display.
+- For a milestone created after the target was reached, historical portfolio
+  data can determine the original reached date.
+- Expense coverage should use an average (trailing 12 months when enough data
+  exists), not a single month.
+- Reuse the existing portfolio and metric calculations, and keep definitions
+  independent of the UI so new milestone types can be added.
+
+### JOB-005 Dedicated price-sync job
+
+**Goal.** A scheduled job that incrementally refreshes price data for all tracked
+assets. The earlier file was only a TODO comment.
+
+**Requirements.**
+- Endpoint `POST /api/internal/jobs/sync-financial-products`, authorized with the
+  same Bearer `CRON_SECRET` as the daily job.
+- Query all tracked assets and, for each, run the price sync with an appropriate
+  timeframe to fill gaps.
+- Run daily, or more often for intraday assets.
+- Idempotent: safe to run multiple times.
+
+**Notes.** Example schedule: `0 */4 * * *` calling the endpoint with
+`Authorization: Bearer <CRON_SECRET>`.
