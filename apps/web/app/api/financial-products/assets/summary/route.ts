@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
  * Returns favorited assets with their latest price and daily change.
  * Used by the watchlist panel for at-a-glance info.
  */
+// MKT-010 Watchlist
 export async function GET() {
   try {
     const assets = await prisma.asset.findMany({

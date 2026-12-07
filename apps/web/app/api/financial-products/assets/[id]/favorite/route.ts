@@ -8,6 +8,7 @@ interface RouteContext {
 }
 
 // PATCH /api/financial-products/assets/[id]/favorite — toggle is_favorite
+// MKT-010 Watchlist
 export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;

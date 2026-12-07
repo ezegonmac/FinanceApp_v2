@@ -2523,3 +2523,56 @@ look-through with coverage). Allocation drift is proposed but not built.
   tested. Allocation drift stays Planned (not specified as current behavior; a
   future OpenSpec change when approved). Contribution markers live in Market Data
   (MKT-007). Admin exposure re-sync is ADM-004. No business-rule guesses required.
+
+
+---
+
+## Audit Addendum — Area E: Market Data & Assets
+
+> Audit of the legacy specs (`asset-comparison`, `sparklines`,
+> `contribution-history`, `assets-provider`, `financial-product-data`) against the
+> code. The OpenSpec spec `openspec/specs/market-data/spec.md` was rewritten from
+> the code. Where this addendum disagrees with the earlier Market Data analysis
+> above, this addendum is correct.
+
+### Added to the spec from code
+
+- Error outcomes of comparison (400, 404, 502, 422), custom date ranges, and the
+  granularity mapping per timeframe (including weekly for 5Y and ALL).
+- Price query fallback: cached prices are served when the provider fails; 502 only
+  when nothing is cached.
+- The markers endpoint (`assets/[id]/investments`), which the earlier spec
+  omitted, with its chart-date rule and the completed-only filter.
+- Features missing from every earlier document: **watchlist favorites**
+  (toggle and summary with daily change), **asset position summary**, **asset
+  exposure read**, and **untrack asset**. New IDs MKT-009 to MKT-012.
+
+### Where the legacy specs disagree with the code
+
+- `assets-provider`: there is no ticker-based fallback. De-duplication is by ISIN,
+  then by provider symbol. A symbol that is already mapped returns the existing
+  asset (200) rather than a conflict error.
+- `assets-provider`: the note that search currency is hardcoded to `"USD"` is
+  outdated. The provider's currency is used, with `"USD"` only when it is missing.
+- `contribution-history`: markers come from investment operations, not
+  transactions. A single marker is placed at its own unit price, not at the
+  nearest chart price. Only completed operations are shown.
+- `financial-product-data`: the code adds a weekly granularity (5Y, ALL) that the
+  draft did not have.
+- `sparklines`: the lazy-loading and "prioritize asset names" UI requirements were
+  not checked in the components.
+
+### Open observations
+
+- **Untrack with investments.** `Investment.asset_id` has no cascade, and the
+  delete route does no special handling, so deleting an asset that has investments
+  most likely fails with a 500. Not tested against the database.
+- **Currency symbol.** The price chart marker tooltips map only EUR and GBP to a
+  symbol and use `$` otherwise (backlog MKT-008).
+- **Leftover folder.** `app/api/financial-products/assets/[assetId]/investments/`
+  is an empty directory.
+- **Misleading comment.** In `_lib/financialProducts/types.ts` the comment says the
+  granularity is overridden for INTRADAY assets, but the code overrides it for
+  DAILY assets.
+- **Position route.** `GET .../assets/[id]/position` does not check that the asset
+  exists; an unknown id returns zeros instead of a 404.

@@ -10,6 +10,7 @@ interface RouteContext {
 
 // GET /api/financial-products/assets/[id]/exposure
 // Returns sector and country exposure for the asset in the current period
+// MKT-012 Asset Exposure Read
 export async function GET(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;

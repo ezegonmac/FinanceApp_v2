@@ -15,6 +15,7 @@ const createAssetSchema = z.object({
 });
 
 // GET /api/financial-products/assets
+// MKT-001 Asset Catalog and Provider Mapping
 export async function GET() {
   try {
     const assets = await prisma.asset.findMany({

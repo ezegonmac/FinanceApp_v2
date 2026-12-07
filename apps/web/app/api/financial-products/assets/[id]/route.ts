@@ -7,6 +7,7 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+// MKT-009 Untrack an Asset
 export async function DELETE(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;

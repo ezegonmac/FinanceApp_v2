@@ -17,6 +17,7 @@ const investmentsQuerySchema = z.object({
 );
 
 // GET /api/financial-products/assets/[id]/investments?timeframe=<timeframe>
+// MKT-007 Contribution Markers on Price Charts
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
