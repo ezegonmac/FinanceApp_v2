@@ -73,8 +73,7 @@ Copy each `.env.example` to `.env`:
 
 For authentication (`apps/web/.env`), set these values:
 - AUTH_SECRET: random 32+ character string used to sign/encrypt session tokens
-- AUTH_USER_EMAIL: the single user's email address
-- AUTH_USER_PASSWORD: the single user's password
+- AUTH_USER_EMAIL and AUTH_USER_PASSWORD (optional): the first administrator. The first login with these values creates that user in the database with a hashed password. They only work while no user exists, so after that first login you can remove them and change nothing else. Users are stored in the `User` table.
 
 ### 4. Start the database container
 ```

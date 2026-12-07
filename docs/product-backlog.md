@@ -81,11 +81,9 @@ app. These are kept without IDs on purpose: they may be split, merged or dropped
 Assign an ID when an item becomes concrete. The multi-user foundation already
 has IDs and a change.
 
-**Problem.** Starting requires entering every account balance and recurrent item
-by hand, checking that everything is coherent, and updating it every month.
-**Scope decision.** The app stays at month level: income, expenses, savings and
-the amount invested per product at month end. Item-level chat questions (for
-example "how much did I spend on food?") are out of scope for now.
+**Problem.** Starting requires entering every account balance and recurrent item by hand, checking that everything is coherent, and updating it every month.
+
+**Scope decision.** The app stays at month level: income, expenses, savings and the amount invested per product at month end. Item-level chat questions (for example "how much did I spend on food?") are out of scope for now.
 
 ### Multi-user foundation
 Users stored in the database with hashed passwords, then data ownership, then a
@@ -191,6 +189,9 @@ Not functional requirements, so they have no requirement IDs.
       units and price, disables itself while submitting, shows API errors, and
       resets and refreshes the table on success.
     - A cancel action on every row that is not already cancelled.
+- `prisma migrate dev` asks to reset the local database because the migration `20260711110601_add_asset_is_favorite` was edited after it was applied (commit `f0626d1`, "Fix missing migration", after the local apply on 2026-07-18). `migrate deploy` still works. Decide how to realign the local migration history without losing data, and avoid editing applied migrations.
+- `packages/db/prisma.config.ts` runs `console.log(env("DATABASE_URL"))`, which prints the database URL, including the password, in every Prisma command's output.
+- Vitest alias `"@/"` in `apps/web/vitest.config.ts` resolves `@/lib/x` to a path without a separator, so tests that load a file importing `@/...` fail with "Cannot find package" (seen in `accounts/[id]/investments/investments.property.test.ts`). The files `financial-products/prices/route.test.ts` and `prices.property.test.ts` also fail, because their mock of `priceSyncAlgorithm` lacks `getFirstTradeDate`. Seen while running the full suite on 2026-12-07 (3 files, 2 tests failed); not compared against an earlier commit.
 - Fix the dev-log warning `unexpected export *` for `packages/db/generated/prisma/client.js`. Observed: `packages/db/src/index.ts` runs `export * from "../generated/prisma/client"`, and that generated file is CommonJS (`module.exports = { ...require('.') }`, from the `prisma-client-js` generator). Next.js reports it can't statically list the exports. Options not evaluated yet: list the export names in `index.ts`, or switch to Prisma's newer `prisma-client` generator, which emits ESM. It is a warning and the app runs.
 - Fix the 16 existing TypeScript errors (`DataTable` `headerClassName`,
   `ZodError.errors`, `refresh`, pagination index access). Check with

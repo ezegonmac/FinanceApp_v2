@@ -98,8 +98,8 @@ DB_HOST, DB_PORT=3309, DB_NAME, DB_USER, DB_PASSWORD, DB_ROOT_PASSWORD, CRON_SEC
 ```
 CRON_SECRET          # Authorizes the internal cron endpoint
 AUTH_SECRET          # Signs/encrypts Auth.js session tokens
-AUTH_USER_EMAIL      # The single user's login email
-AUTH_USER_PASSWORD   # The single user's login password
+AUTH_USER_EMAIL      # Optional. Email of the first administrator, used only while no user exists
+AUTH_USER_PASSWORD   # Optional. Password of the first administrator, used only while no user exists
 ```
 
 `packages/db` uses a separate `.env` with `DATABASE_URL` for Prisma migrations.

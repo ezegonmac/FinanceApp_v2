@@ -6,7 +6,7 @@ A personal finance management web application for tracking accounts, income, exp
 
 ## Access
 
-- Single-user, credential-based authentication (Auth.js / NextAuth v5) protects the application. Credentials are configured via environment variables (`AUTH_USER_EMAIL`, `AUTH_USER_PASSWORD`); see `.kiro/steering/tech.md` for the full list.
+- Credential-based authentication (Auth.js / NextAuth v5) protects the application. Users are stored in the database with hashed passwords and a role (`ADMIN` or `USER`). The first administrator is created on the first login from `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD`, which only work while no user exists; see `.kiro/steering/tech.md` for the full list. Data is not yet separated per user, so the app is still used by a single user.
 - The internal cron endpoint (`/api/internal/jobs/*`) is authorized separately via a Bearer `CRON_SECRET` rather than a user session.
 
 ## Core Features

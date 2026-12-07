@@ -691,3 +691,19 @@ model RecurrentInvestmentRun {
   @@index([job_run_id])
   @@index([status])
 }
+
+// ─── Users ────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  password_hash String
+  role          UserRole @default(USER)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
