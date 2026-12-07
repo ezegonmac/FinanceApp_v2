@@ -47,9 +47,6 @@ archive) and this file for the highest existing number of that prefix.
 | MIL-001 | Financial milestones: invested amount, net worth, portfolio value and expense coverage, with progress and first-reached date. | Planned |
 | JOB-005 | Dedicated scheduled price-sync job for tracked assets. | Planned |
 | JOB-006 | Server cron automation for the daily job (operational). | Planned |
-| AUT-009 | Data isolation per user: every record that holds personal data belongs to one user and every query and page is scoped by the signed-in user, so one user cannot read or change another's data. `Month` stays a shared calendar row because it holds no personal data. Tables with personal data carry the owner (`Account`, `MonthBudget`, and any table not reachable through an account). Market data (assets, prices, exposure) stays shared. Open: how existing data is assigned to the first administrator, and which child tables also store the owner directly. Depends on the change `add-user-accounts`. | Planned |
-| AUT-010 | Administrator user management: an administrator creates users (including other administrators), changes roles, resets passwords and deactivates users, and the last administrator cannot be removed or demoted. The admin panel page, its server action (`app/admin/actions.ts`) and `/api/admin/*` check the administrator role themselves: today they rely only on the login check in the proxy and have no check of their own, so any signed-in user could run the daily job. The role is read from the database, not only from the session token, so a demotion takes effect at once. Must land before a second user can be created. An administrator manages users but cannot see other users' financial data (decided). Open: how a new user gets a first password (temporary password set by the administrator, or an invite link). Depends on `add-user-accounts`. | Planned |
-| JOB-007 | Run the daily job once per user, with the run record and idempotency keyed by user and Madrid date. Depends on AUT-009. | Planned |
 | ACC-008 | Shift-click on a row of the Accounts table does not open the account in a new tab. | Defect |
 | GEN-001 | Sort, filter and search the lists of accounts, transactions, incomes and expenses, beyond the existing month filter and pagination. | Planned |
 | MKT-008 | Currency on asset plots. The README reports that plots always show `$` and ignore the asset's currency. Checked so far: the price chart axis and marker detail card use the asset's currency, but marker tooltips show `$` for any currency other than EUR or GBP. Other plots are not checked yet. | Defect |
@@ -72,6 +69,7 @@ Too vague to specify, so they get no ID until they become concrete.
 - Prioritize icons and visual cues across the UI.
 - Improve the cleanliness and usability of the data-driven screens.
 - A calendar for visualizing dates.
+- Administrator user management beyond listing and creating users: change a user's role, reset a password, deactivate or delete a user, never leaving the app without an administrator, and an invite link instead of a password chosen by the administrator.
 - Improve the user model beyond the simple one in `add-user-accounts` (id, email, password hash, role). Candidates: display name, active flag, last login, password change by the user.
 - Security hardening of authentication, to do after the basics: login rate limiting (none today), password reset, email verification, and session revocation (JWT sessions cannot be revoked before they expire).
 
@@ -86,14 +84,13 @@ has IDs and a change.
 **Scope decision.** The app stays at month level: income, expenses, savings and the amount invested per product at month end. Item-level chat questions (for example "how much did I spend on food?") are out of scope for now.
 
 ### Multi-user foundation
-Users stored in the database with hashed passwords, then data ownership, then a
-per-user daily job. Do this before bank connections or imported data exist,
+Users stored in the database with hashed passwords, then data ownership. Do this
+before bank connections or imported data exist,
 because adding ownership afterwards means changing every table and query. Out of
 scope for now: signup flow, billing, email verification.
 - Users and login: OpenSpec change `add-user-accounts` (AUT-007, AUT-008).
-- Data isolation: AUT-009 in the items table above.
-- Administrator user management and admin-only pages: AUT-010 in the items table above.
-- Per-user daily job: JOB-007 in the items table above.
+- Data isolation: OpenSpec change `add-data-isolation-per-user` (AUT-009).
+- Administrator user list, user creation and admin-only access: OpenSpec change `add-admin-user-management` (AUT-010, ADM-005).
 
 ### Guided month-end close
 A screen prefilled from the previous month for entering month-end balances and
