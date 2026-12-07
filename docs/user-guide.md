@@ -3,7 +3,7 @@
 A short overview of what you can do in the app and how the main workflows fit
 together. For setup, see the [README](../README.md).
 
-The app is for a single user. Every page requires signing in.
+Every page requires signing in. Each user sees only their own accounts, money movements, budgets, todos and watchlist. The list of tracked assets and their prices is shared. Administrators can add users from **Admin → Users**.
 
 ## What you can do
 

@@ -3,6 +3,7 @@ import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { findOwnAccount, notFoundResponse, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ interface RouteContext {
 
 // GET /api/accounts/:id/recurrent-transactions
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -66,6 +69,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const recurrentTransactions = await prisma.recurrentTransaction.findMany({
       where: {
@@ -96,6 +100,8 @@ export async function GET(request: Request, { params }: RouteContext) {
 // REC-002 Backfill on Creation
 // REC-004 Open-Ended Recurrences
 export async function POST(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const fromAccountId = Number(id);
@@ -103,6 +109,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (Number.isNaN(fromAccountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, fromAccountId))) return notFoundResponse("Account");
 
     const body = await request.json();
     const parsed = recurrentTransactionSchema.parse(body);
@@ -112,13 +119,11 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const [fromAccount, toAccount] = await Promise.all([
-      prisma.account.findUnique({ where: { id: fromAccountId } }),
-      prisma.account.findUnique({ where: { id: parsed.to_account_id } }),
+      findOwnAccount(user, fromAccountId),
+      findOwnAccount(user, parsed.to_account_id),
     ]);
 
-    if (!fromAccount || !toAccount) {
-      return NextResponse.json({ error: "Account not found" }, { status: 404 });
-    }
+    if (!fromAccount || !toAccount) return notFoundResponse("Account");
 
     const { year: currentYear, month: currentMonth } = getEuropeMadridDateParts();
     const startMonthDate = parseYearMonthToDate(parsed.start_month) ?? null;
@@ -168,6 +173,7 @@ export async function POST(request: Request, { params }: RouteContext) {
         const dueMonths = getYearMonthRange(startYear, startMonth, endYear, endMonth);
         await prisma.todo.createMany({
           data: dueMonths.map(({ year, month }) => ({
+            user_id: user,
             type: "TRANSACTION",
             origin: "RECURRENT",
             status: "OPEN",

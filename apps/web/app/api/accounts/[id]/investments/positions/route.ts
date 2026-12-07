@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { findOwnAccount, notFoundResponse, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ interface RouteContext {
 // GET /api/accounts/:id/investments/positions
 // INV-006 View Positions
 export async function GET(_request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -19,6 +22,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     // Verify account exists
     const account = await prisma.account.findUnique({

@@ -7,6 +7,8 @@ type RecalculateSnapshotOptions = {
 type RecalculateAllOptions = {
   includeAllActiveAccounts?: boolean;
   isFinal?: boolean;
+  /** AUT-009 Only recalculate the accounts of this user. The daily job leaves it unset. */
+  userId?: number;
 };
 
 /**
@@ -127,29 +129,33 @@ export async function recalculateAllSnapshotsForMonth(
   options: RecalculateAllOptions = {}
 ): Promise<void> {
   // Collect distinct account IDs with completed activity in this month
+  const user = options.userId;
+  const viaAccount = user != null ? { account: { user_id: user } } : {};
+  const viaFrom = user != null ? { from_account: { user_id: user } } : {};
+  const viaTo = user != null ? { to_account: { user_id: user } } : {};
   const [incomeAccounts, expenseAccounts, txFromAccounts, txToAccounts, investmentAccounts] = await Promise.all([
     prisma.income.findMany({
-      where: { month_id: monthId, status: "COMPLETED" },
+      where: { month_id: monthId, status: "COMPLETED", ...viaAccount },
       select: { account_id: true },
       distinct: ["account_id"],
     }),
     prisma.expense.findMany({
-      where: { month_id: monthId, status: "COMPLETED" },
+      where: { month_id: monthId, status: "COMPLETED", ...viaAccount },
       select: { account_id: true },
       distinct: ["account_id"],
     }),
     prisma.transaction.findMany({
-      where: { month_id: monthId, status: "COMPLETED" },
+      where: { month_id: monthId, status: "COMPLETED", ...viaFrom },
       select: { from_account_id: true },
       distinct: ["from_account_id"],
     }),
     prisma.transaction.findMany({
-      where: { month_id: monthId, status: "COMPLETED" },
+      where: { month_id: monthId, status: "COMPLETED", ...viaTo },
       select: { to_account_id: true },
       distinct: ["to_account_id"],
     }),
     prisma.investment.findMany({
-      where: { month_id: monthId, status: "COMPLETED" },
+      where: { month_id: monthId, status: "COMPLETED", ...viaAccount },
       select: { account_id: true },
       distinct: ["account_id"],
     }),
@@ -165,7 +171,7 @@ export async function recalculateAllSnapshotsForMonth(
 
   if (options.includeAllActiveAccounts) {
     const activeAccounts = await prisma.account.findMany({
-      where: { active: true },
+      where: { active: true, ...(user != null ? { user_id: user } : {}) },
       select: { id: true },
     });
 

@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { userIdOrResponse, viaTransactionAccounts } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ year: string; month: string }> }
 ) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { year: yearParam, month: monthParam } = await params;
     const year = Number(yearParam);
@@ -26,7 +29,7 @@ export async function GET(
     }
 
     const transactions = await prisma.transaction.findMany({
-      where: { month_id: monthRecord.id },
+      where: { month_id: monthRecord.id, ...viaTransactionAccounts(user) },
       include: {
         month: true,
         from_account: true,

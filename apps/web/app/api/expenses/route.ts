@@ -3,6 +3,7 @@ import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { notFoundResponse, ownsAllAccounts, userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,13 @@ const expenseSchema = z.object({
 });
 
 // GET /api/expenses
+// AUT-009 Data Isolation Per User
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const expenses = await prisma.expense.findMany({
+      where: viaAccount(user),
       include: {
         month: true,
         account: true,
@@ -36,10 +41,14 @@ export async function GET() {
 }
 
 // POST /api/expenses
+// AUT-009 Data Isolation Per User
 export async function POST(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const body = await request.json();
     const parsed = expenseSchema.parse(body);
+    if (!(await ownsAllAccounts(user, [parsed.account_id]))) return notFoundResponse("Account");
 
     const monthRecord = await prisma.month.upsert({
       where: {

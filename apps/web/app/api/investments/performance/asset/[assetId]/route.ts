@@ -7,6 +7,7 @@ import {
   type InvestmentInput,
 } from "../../../../_lib/performance/performanceCalculator";
 import { syncPrices } from "../../../../_lib/financialProducts/priceSyncAlgorithm";
+import { userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ assetId: string }> },
 ) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { assetId: assetIdParam } = await params;
     const { searchParams } = new URL(request.url);
@@ -91,7 +94,9 @@ export async function GET(
 
     // 4. Fetch COMPLETED investments for this asset
     const investments = await prisma.investment.findMany({
+      // AUT-009 Only the signed-in user's holdings
       where: {
+        ...viaAccount(user),
         asset_id: assetIdParsed,
         status: "COMPLETED",
         executed_at: { not: null },

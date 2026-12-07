@@ -3,6 +3,7 @@ import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { notFoundResponse, ownsAllAccounts, viaTransactionAccounts, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ interface RouteContext {
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const transactionId = Number(id);
@@ -40,8 +43,8 @@ export async function GET(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Invalid transaction id" }, { status: 400 });
     }
 
-    const transaction = await prisma.transaction.findUnique({
-      where: { id: transactionId },
+    const transaction = await prisma.transaction.findFirst({
+      where: { id: transactionId, ...viaTransactionAccounts(user) },
       include: {
         month: true,
         from_account: true,
@@ -65,6 +68,8 @@ export async function GET(request: Request, { params }: RouteContext) {
 
 // LED-007 Edit a Ledger Item
 export async function PUT(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const transactionId = Number(id);
@@ -82,9 +87,13 @@ export async function PUT(request: Request, { params }: RouteContext) {
         { status: 400 }
       );
     }
+    // AUT-009 The new accounts must belong to the user too.
+    if (!(await ownsAllAccounts(user, [parsed.from_account_id, parsed.to_account_id]))) {
+      return notFoundResponse("Account");
+    }
 
-    const existingTransaction = await prisma.transaction.findUnique({
-      where: { id: transactionId },
+    const existingTransaction = await prisma.transaction.findFirst({
+      where: { id: transactionId, ...viaTransactionAccounts(user) },
     });
 
     if (!existingTransaction) {
@@ -188,6 +197,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
 
 // LED-008 Delete a Ledger Item
 export async function DELETE(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const transactionId = Number(id);
@@ -196,8 +207,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Invalid transaction id" }, { status: 400 });
     }
 
-    const transaction = await prisma.transaction.findUnique({
-      where: { id: transactionId },
+    const transaction = await prisma.transaction.findFirst({
+      where: { id: transactionId, ...viaTransactionAccounts(user) },
     });
 
     if (!transaction) {

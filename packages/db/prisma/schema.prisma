@@ -36,6 +36,12 @@ model Account {
   monthSnapshots   MonthSnapshot[]
   investments      Investment[]
   recurrentInvestments RecurrentInvestment[]
+
+  // AUT-009 Owner of the account and, through it, of everything attached to it
+  user_id Int
+  user    User @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
 }
 
 model Income {
@@ -266,6 +272,7 @@ model Todo {
   action_error            String?
   job_run_id              Int?
 
+  user_id                 Int
   account_id              Int?
   from_account_id         Int?
   to_account_id           Int?
@@ -281,7 +288,9 @@ model Todo {
   recurrent_expense       RecurrentExpense? @relation(fields: [recurrent_expense_id], references: [id])
   recurrent_transaction   RecurrentTransaction? @relation(fields: [recurrent_transaction_id], references: [id])
   job_run                 JobRun?    @relation(fields: [job_run_id], references: [id])
+  user                    User       @relation(fields: [user_id], references: [id])
 
+  @@index([user_id])
   @@index([status, due_year, due_month])
   @@index([origin, status])
   @@index([recurrent_expense_id, due_year, due_month])
@@ -406,7 +415,6 @@ model Asset {
   asset_type      AssetType
   price_frequency PriceFrequency
   currency        String         @db.VarChar(3)
-  is_favorite     Boolean        @default(false)
   created_at      DateTime       @default(now())
 
   prices           AssetPrice[]
@@ -415,6 +423,7 @@ model Asset {
   investments      Investment[]
   recurrentInvestments RecurrentInvestment[]
   exposureSnapshots AssetExposureSnapshot[]
+  favorites        UserFavoriteAsset[]
 }
 
 model AssetProviderMapping {
@@ -457,12 +466,18 @@ model AssetPriceSyncRange {
 
 model MonthBudget {
   id         Int      @id @default(autoincrement())
-  month_id   Int      @unique
+  month_id   Int
+  user_id    Int
   amount     Decimal  @db.Decimal(18,2)
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   month Month @relation(fields: [month_id], references: [id])
+  user  User  @relation(fields: [user_id], references: [id])
+
+  // AUT-009 One budget per user and month
+  @@unique([user_id, month_id], name: "user_month")
+  @@index([month_id])
 }
 
 model Month {
@@ -484,7 +499,7 @@ model Month {
   lastAppliedRecurrentTransactions RecurrentTransaction[] @relation("RecurrentTransactionLastAppliedMonth")
   recurrentTransactionRuns RecurrentTransactionRun[]
   monthSnapshots MonthSnapshot[]
-  budget MonthBudget?
+  budgets MonthBudget[]
   investments Investment[]
   lastAppliedRecurrentInvestments RecurrentInvestment[] @relation("RecurrentInvestmentLastAppliedMonth")
   recurrentInvestmentRuns RecurrentInvestmentRun[]
@@ -706,4 +721,23 @@ model User {
   role          UserRole @default(USER)
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt
+
+  accounts        Account[]
+  monthBudgets    MonthBudget[]
+  todos           Todo[]
+  favoriteAssets  UserFavoriteAsset[]
+}
+
+// AUT-009 Each user has their own watchlist of favorite assets
+model UserFavoriteAsset {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  asset_id   Int
+  created_at DateTime @default(now())
+
+  user  User  @relation(fields: [user_id], references: [id])
+  asset Asset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, asset_id], name: "user_asset")
+  @@index([asset_id])
 }

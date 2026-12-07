@@ -41,9 +41,16 @@ vi.mock("@/app/api/_lib/financialProducts/priceSyncAlgorithm", () => ({
   syncPrices: vi.fn().mockResolvedValue(undefined),
 }));
 
+// AUT-009 The routes read the signed-in user; these tests sign in as user 1.
+vi.mock("@/lib/currentUser", () => ({ requireUserId: async () => 1 }));
 vi.mock("@repo/db", () => ({
   prisma: {
     account: {
+      // AUT-009 Ownership check (findOwnAccount): the test user owns every account.
+      findFirst: vi.fn(({ where }: { where: { id: number } }) => {
+        const account = accountStore.find((a) => a.id === where.id);
+        return Promise.resolve(account ?? null);
+      }),
       findUnique: vi.fn(({ where }: { where: { id: number } }) => {
         const account = accountStore.find((a) => a.id === where.id);
         return Promise.resolve(account ?? null);

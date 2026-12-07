@@ -71,6 +71,7 @@ Too vague to specify, so they get no ID until they become concrete.
 - A calendar for visualizing dates.
 - Administrator user management beyond listing and creating users: change a user's role, reset a password, deactivate or delete a user, never leaving the app without an administrator, and an invite link instead of a password chosen by the administrator.
 - Improve the user model beyond the simple one in `add-user-accounts` (id, email, password hash, role). Candidates: display name, active flag, last login, password change by the user.
+- The shared asset catalog is open to every signed-in user: any user can add an asset or delete one (`DELETE /api/financial-products/assets/[id]`), which affects everyone. Consider restricting deletion to administrators. Found while planning `add-data-isolation-per-user`, which keeps the catalog shared.
 - Security hardening of authentication, to do after the basics: login rate limiting (none today), password reset, email verification, and session revocation (JWT sessions cannot be revoked before they expire).
 
 ## Candidate directions without an ID yet

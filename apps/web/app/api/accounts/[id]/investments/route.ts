@@ -6,6 +6,7 @@ import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMo
 import { syncPrices } from "@/app/api/_lib/financialProducts/priceSyncAlgorithm";
 import { fetchExposureFromYahoo } from "@/app/api/_lib/exposure/yahooFetcher";
 import { resolveCanonicalCategory } from "@/app/api/_lib/exposure/normalizer";
+import { findOwnAccount, notFoundResponse, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,8 @@ interface RouteContext {
 // GET /api/accounts/:id/investments
 // INV-007 List Operations
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -55,6 +58,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const url = new URL(request.url);
     const assetIdParam = url.searchParams.get("asset_id");
@@ -101,6 +105,8 @@ export async function GET(request: Request, { params }: RouteContext) {
 // INV-002 Operation Lifecycle and Balance Effect
 // INV-003 Sell Unit Validation
 export async function POST(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -108,6 +114,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const body = await request.json();
     const parsed = investmentSchema.parse(body);
@@ -401,6 +408,8 @@ export function OPTIONS() {
 // PATCH /api/accounts/:id/investments (cancel)
 // INV-004 Cancel an Operation
 export async function PATCH(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -408,6 +417,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const body = await request.json();
     const parsed = cancelSchema.parse(body);

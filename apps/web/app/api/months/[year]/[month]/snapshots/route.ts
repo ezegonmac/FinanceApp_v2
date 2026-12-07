@@ -2,6 +2,7 @@ import { prisma } from "@repo/db";
 import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { recalculateAllSnapshotsForMonth } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ year: string; month: string }> }
 ) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { year: yearParam, month: monthParam } = await params;
     const year = Number(yearParam);
@@ -35,11 +38,12 @@ export async function GET(
       await recalculateAllSnapshotsForMonth(monthRecord.id, {
         includeAllActiveAccounts: true,
         isFinal: false,
+        userId: user,
       });
     }
 
     const snapshots = await prisma.monthSnapshot.findMany({
-      where: { month_id: monthRecord.id },
+      where: { month_id: monthRecord.id, account: { user_id: user } },
       include: { account: true },
       orderBy: { account: { name: "asc" } },
     });

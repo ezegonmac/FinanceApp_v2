@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { ownedBy, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,14 @@ export type MonthlySummaryResponse = {
 // GET /api/metrics/monthly-summary
 // MET-002 Monthly Summary
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     // Get all months that have snapshots, ordered oldest first for running total calc
     const months = await prisma.month.findMany({
-      where: { monthSnapshots: { some: {} } },
-      include: { monthSnapshots: true },
+      // AUT-009 Only the signed-in user's snapshots
+      where: { monthSnapshots: { some: { account: { user_id: user } } } },
+      include: { monthSnapshots: { where: { account: { user_id: user } } } },
       orderBy: [{ year: "asc" }, { month: "asc" }],
     });
 
@@ -45,7 +49,7 @@ export async function GET() {
 
     // Compute running total anchored to sum of current account balances
     const currentTotalBalance = (
-      await prisma.account.aggregate({ where: { active: true }, _sum: { balance: true } })
+      await prisma.account.aggregate({ where: { active: true, ...ownedBy(user) }, _sum: { balance: true } })
     )._sum.balance ?? 0;
 
     // Build running totals from newest→oldest by working backwards from current balance

@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -15,14 +16,16 @@ const toMonthLabel = (year: number, month: number) =>
 
 // MET-004 Expenses by Kind
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const months = await prisma.month.findMany({
       include: {
         expenses: {
-          where: { status: "COMPLETED" },
+          where: { status: "COMPLETED", ...viaAccount(user) },
           select: { kind: true, analytics_amount: true, amount: true },
         },
-        budget: { select: { amount: true } },
+        budgets: { where: { user_id: user }, select: { amount: true } },
       },
       orderBy: [{ year: "asc" }, { month: "asc" }],
     });
@@ -72,7 +75,8 @@ export async function GET() {
 
       fixed.push(fixedTotal);
       variable.push(variableTotal);
-      budgets.push(record?.budget ? Number(record.budget.amount) : null);
+      const budget = record?.budgets[0];
+      budgets.push(budget ? Number(budget.amount) : null);
 
       curMonth++;
       if (curMonth > 12) {

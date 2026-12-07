@@ -5,16 +5,21 @@ import {
   type InvestmentInput,
 } from "../../_lib/performance/performanceCalculator";
 import { computeTWR, type CashFlowEvent } from "../../_lib/performance/twrCalculator";
+import { userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/investments/performance
 // PFA-001 Portfolio Performance Summary
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     // 1. Fetch all COMPLETED investments with executed_at NOT NULL
     const investments = await prisma.investment.findMany({
+      // AUT-009 Only the signed-in user's holdings
       where: {
+        ...viaAccount(user),
         status: "COMPLETED",
         executed_at: { not: null },
       },

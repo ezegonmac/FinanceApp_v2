@@ -3,6 +3,7 @@ import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { viaAccount, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ interface RouteContext {
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const expenseId = Number(id);
@@ -40,8 +43,8 @@ export async function GET(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Invalid expense id" }, { status: 400 });
     }
 
-    const expense = await prisma.expense.findUnique({
-      where: { id: expenseId },
+    const expense = await prisma.expense.findFirst({
+      where: { id: expenseId, ...viaAccount(user) },
       include: {
         month: true,
         account: true,
@@ -64,6 +67,8 @@ export async function GET(request: Request, { params }: RouteContext) {
 
 // LED-007 Edit a Ledger Item
 export async function PUT(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const expenseId = Number(id);
@@ -75,8 +80,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
     const body = await request.json();
     const parsed = expenseSchema.parse(body);
 
-    const existingExpense = await prisma.expense.findUnique({
-      where: { id: expenseId },
+    const existingExpense = await prisma.expense.findFirst({
+      where: { id: expenseId, ...viaAccount(user) },
     });
 
     if (!existingExpense) {
@@ -166,6 +171,8 @@ export async function PUT(request: Request, { params }: RouteContext) {
 
 // LED-008 Delete a Ledger Item
 export async function DELETE(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const expenseId = Number(id);
@@ -174,8 +181,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Invalid expense id" }, { status: 400 });
     }
 
-    const expense = await prisma.expense.findUnique({
-      where: { id: expenseId },
+    const expense = await prisma.expense.findFirst({
+      where: { id: expenseId, ...viaAccount(user) },
     });
 
     if (!expense) {

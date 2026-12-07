@@ -4,6 +4,8 @@ import * as fc from "fast-check";
 /** Feature: portfolio-exposure, Property 14: Invalid input rejection */
 
 // Mock @repo/db — should never be reached since validation fails first
+// AUT-009 The routes read the signed-in user; these tests sign in as user 1.
+vi.mock("@/lib/currentUser", () => ({ requireUserId: async () => 1 }));
 vi.mock("@repo/db", () => ({
   prisma: {
     investment: { findMany: vi.fn() },

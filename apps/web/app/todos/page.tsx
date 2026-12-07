@@ -2,8 +2,11 @@ import { prisma } from "@repo/db";
 import { formatYearMonth, getEuropeMadridDateParts } from "@repo/utils";
 import PendingTodosTable from "@/components/todos/PendingTodosTable";
 import CompletedTodosTable from "@/components/todos/CompletedTodosTable";
+import { requireUserId } from "@/lib/currentUser";
 
+// AUT-009 Data Isolation Per User
 export default async function TodosPage() {
+  const user = await requireUserId();
   const { year: currentYear, month: currentMonth } = getEuropeMadridDateParts();
   const monthLabel = formatYearMonth(currentYear, currentMonth);
 
@@ -37,6 +40,7 @@ export default async function TodosPage() {
     [todos, closedTodos] = await Promise.all([
       prisma.todo.findMany({
         where: {
+          user_id: user,
           status: "OPEN",
           OR: [{ due_year: { lt: currentYear } }, { due_year: currentYear, due_month: { lte: currentMonth } }],
         },
@@ -45,7 +49,7 @@ export default async function TodosPage() {
         take: 200,
       }),
       prisma.todo.findMany({
-        where: { status: { in: ["DONE", "SKIPPED"] } },
+        where: { user_id: user, status: { in: ["DONE", "SKIPPED"] } },
         include: todoInclude,
         orderBy: [{ due_year: "desc" }, { due_month: "desc" }, { id: "desc" }],
         take: 100,

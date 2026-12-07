@@ -1,12 +1,21 @@
 import { FinancialProductsView } from "@/components/financial-products/FinancialProductsView";
 import { prisma } from "@repo/db";
+import { requireUserId } from "@/lib/currentUser";
+import { favoritesInclude, withIsFavorite } from "@/app/api/_lib/financialProducts/favorites";
+import type { AssetWithFavorite } from "@/app/api/_lib/financialProducts/types";
 
 export default async function InvestmentsPortfolioPage() {
-  let initialAssets: Awaited<ReturnType<typeof prisma.asset.findMany>> = [];
+  // AUT-009 The catalog is shared, is_favorite is the signed-in user's.
+  const user = await requireUserId();
+  let initialAssets: AssetWithFavorite[] = [];
   let error = false;
 
   try {
-    initialAssets = await prisma.asset.findMany({ orderBy: { name: "asc" } });
+    const assets = await prisma.asset.findMany({
+      orderBy: { name: "asc" },
+      include: favoritesInclude(user),
+    });
+    initialAssets = assets.map(withIsFavorite);
   } catch {
     error = true;
   }

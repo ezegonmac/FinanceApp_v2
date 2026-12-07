@@ -1,12 +1,12 @@
 # Product: Finance App
 
-A personal finance management web application for tracking accounts, income, expenses, and transfers across multiple bank accounts, plus investments and portfolio analysis. Designed for a single user.
+A personal finance management web application for tracking accounts, income, expenses, and transfers across multiple bank accounts, plus investments and portfolio analysis. Supports several users, each with their own data.
 
 > The canonical product name is not yet decided; this file uses neutral terms ("the application", "the project") where a definitive name would otherwise be required.
 
 ## Access
 
-- Credential-based authentication (Auth.js / NextAuth v5) protects the application. Users are stored in the database with hashed passwords and a role (`ADMIN` or `USER`). The first administrator is created on the first login from `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD`, which only work while no user exists; see `.kiro/steering/tech.md` for the full list. Data is not yet separated per user, so the app is still used by a single user.
+- Credential-based authentication (Auth.js / NextAuth v5) protects the application. Users are stored in the database with hashed passwords and a role (`ADMIN` or `USER`). The first administrator is created on the first login from `AUTH_USER_EMAIL` and `AUTH_USER_PASSWORD`, which only work while no user exists; see `.kiro/steering/tech.md` for the full list. Each user sees only their own accounts and everything attached to them, budgets, todos and watchlist favorites; market data (assets, prices, exposure) and the `Month` calendar are shared. Administrators manage users from the Admin menu but cannot see other users' financial data.
 - The internal cron endpoint (`/api/internal/jobs/*`) is authorized separately via a Bearer `CRON_SECRET` rather than a user session.
 
 ## Core Features

@@ -19,14 +19,18 @@ let assetStore: Array<{
 }> = [];
 let nextId = 1;
 
+// AUT-009 The routes read the signed-in user; these tests sign in as user 1.
+vi.mock("@/lib/currentUser", () => ({ requireUserId: async () => 1 }));
 vi.mock("@repo/db", () => ({
   prisma: {
+    userFavoriteAsset: { count: vi.fn(async () => 0) },
     asset: {
       findMany: vi.fn((_args?: unknown) => {
         const sorted = [...assetStore].sort((a, b) =>
           a.name.localeCompare(b.name),
         );
-        return Promise.resolve(sorted);
+        // AUT-009 The route reads the signed-in user's favorite rows.
+        return Promise.resolve(sorted.map((a) => ({ ...a, favorites: [] })));
       }),
       findUnique: vi.fn(
         ({ where }: { where: { ticker?: string; id?: number; isin?: string | null } }) => {

@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { findOwnAccount, notFoundResponse, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic"; // recommended with Prisma
 
@@ -12,6 +13,8 @@ interface RouteContext {
 // GET /api/accounts/:id/transactions
 // LED-013 Canonical Ledger Endpoints
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -19,6 +22,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const url = new URL(request.url);
     const startMonth = url.searchParams.get("startMonth") ?? "1900-01";

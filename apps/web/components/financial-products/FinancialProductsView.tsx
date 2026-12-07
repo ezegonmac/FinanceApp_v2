@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from "react";
-import type { Asset } from "@repo/db";
+import type { AssetWithFavorite as Asset } from "@/app/api/_lib/financialProducts/types";
 import type { Timeframe } from "@/app/api/_lib/financialProducts/types";
 import type { ContributionMarker } from "@/lib/groupMarkers";
 import { WatchlistPanel } from "./WatchlistPanel";

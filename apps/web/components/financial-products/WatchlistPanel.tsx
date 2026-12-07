@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from "react";
-import type { Asset } from "@repo/db";
+import type { AssetWithFavorite as Asset } from "@/app/api/_lib/financialProducts/types";
 import { cn } from "@/lib/utils";
 import { AssetSearch } from "./AssetSearch";
 import { Sparkline } from "./Sparkline";

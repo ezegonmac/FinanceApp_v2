@@ -3,6 +3,7 @@ import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { findOwnAccount, notFoundResponse, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,8 @@ interface RouteContext {
 
 // GET /api/accounts/:id/recurrent-incomes
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -49,6 +52,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const recurrentIncomes = await prisma.recurrentIncome.findMany({
       where: { account_id: accountId },
@@ -75,6 +79,8 @@ export async function GET(request: Request, { params }: RouteContext) {
 // REC-002 Backfill on Creation
 // REC-004 Open-Ended Recurrences
 export async function POST(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -82,6 +88,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (Number.isNaN(accountId)) {
       return NextResponse.json({ error: "Invalid account id" }, { status: 400 });
     }
+    if (!(await findOwnAccount(user, accountId))) return notFoundResponse("Account");
 
     const body = await request.json();
     const parsed = recurrentIncomeSchema.parse(body);

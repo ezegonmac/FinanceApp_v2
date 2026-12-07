@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveTimeframeDates } from "../../../../_lib/financialProducts/priceSyncAlgorithm";
 import type { Timeframe } from "../../../../_lib/financialProducts/types";
+import { userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     // 1. Extract params and validate
     const { id } = await params;
@@ -63,7 +66,9 @@ export async function GET(
     // Use executed_at (the actual buy/sell date) for chart positioning.
     // Fall back to created_at for legacy records that don't have executed_at.
     const investments = await prisma.investment.findMany({
+      // AUT-009 Only the signed-in user's holdings
       where: {
+        ...viaAccount(user),
         asset_id: parsed.assetId,
         status: "COMPLETED",
       },

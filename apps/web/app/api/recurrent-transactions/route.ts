@@ -1,10 +1,13 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { viaTransactionAccounts, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/recurrent-transactions?status=ACTIVE&limit=15&skip=0
 export async function GET(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const url = new URL(request.url);
     const statusParam = url.searchParams.get("status") ?? "ALL";
@@ -15,7 +18,8 @@ export async function GET(request: Request) {
     const skip = Math.max(0, parseInt(skipParam, 10) || 0);
 
     // Build where clause
-    const where: any = {};
+    // AUT-009 Data Isolation Per User
+    const where: any = { ...viaTransactionAccounts(user) };
     if (statusParam !== "ALL") {
       where.status = statusParam;
     }

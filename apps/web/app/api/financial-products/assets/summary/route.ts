@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +11,13 @@ export const dynamic = "force-dynamic";
  * Used by the watchlist panel for at-a-glance info.
  */
 // MKT-010 Watchlist
+// AUT-009 Favorites per user
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const assets = await prisma.asset.findMany({
-      where: { is_favorite: true },
+      where: { favorites: { some: { user_id: user } } },
       orderBy: { name: "asc" },
       select: {
         id: true,
@@ -22,7 +26,6 @@ export async function GET() {
         asset_type: true,
         currency: true,
         price_frequency: true,
-        is_favorite: true,
       },
     });
 
@@ -69,6 +72,7 @@ export async function GET() {
       const summary = summaryMap.get(asset.id);
       return {
         ...asset,
+        is_favorite: true,
         latestPrice: summary?.latestPrice ?? null,
         latestPriceAt: summary?.latestPriceAt ?? null,
         dailyChange: summary?.dailyChange ?? null,

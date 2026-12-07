@@ -1,6 +1,7 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { findOwnAccount, notFoundResponse, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,10 @@ interface RouteContext {
 }
 
 // ACC-003 Read a Single Account
+// AUT-009 Data Isolation Per User
 export async function GET(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   const { id } = await params;
 
   if (!id) {
@@ -39,16 +43,8 @@ export async function GET(request: Request, { params }: RouteContext) {
   }
 
   try {
-    const account = await prisma.account.findUnique({
-        where: { id: accountId },
-    });
-
-    if (!account) {
-      return NextResponse.json(
-        { error: "Account not found" },
-        { status: 404 }
-      );
-    }
+    const account = await findOwnAccount(user, accountId);
+    if (!account) return notFoundResponse("Account");
 
     return NextResponse.json(account, { status: 200 });
   } catch (error) {
@@ -62,7 +58,10 @@ export async function GET(request: Request, { params }: RouteContext) {
 // ACC-004 Edit Account Details
 // ACC-005 Enable or Disable an Account
 // ACC-006 Balance Is Derived and Accounts Are Retained (balance intentionally not editable here)
+// AUT-009 Data Isolation Per User
 export async function PATCH(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const accountId = Number(id);
@@ -77,16 +76,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     const body = await request.json();
     const parsed = updateAccountSchema.parse(body);
 
-    const existingAccount = await prisma.account.findUnique({
-      where: { id: accountId },
-    });
-
-    if (!existingAccount) {
-      return NextResponse.json(
-        { error: "Account not found" },
-        { status: 404 }
-      );
-    }
+    const existingAccount = await findOwnAccount(user, accountId);
+    if (!existingAccount) return notFoundResponse("Account");
 
     const updateData: Record<string, unknown> = {};
     if (parsed.name !== undefined) updateData.name = parsed.name;

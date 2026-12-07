@@ -6,6 +6,9 @@ import AccountHeader from "@/components/accounts/AccountHeader";
 import AccountMonthSummary from "@/components/accounts/AccountMonthSummary";
 import { prisma } from "@repo/db";
 import { formatYearMonth, getEuropeMadridDateParts } from "@repo/utils";
+import { notFound } from "next/navigation";
+import { requireUserId } from "@/lib/currentUser";
+import { findOwnAccount } from "@/app/api/_lib/ownership";
 
 export default async function AccountPage({
   params,
@@ -18,8 +21,10 @@ export default async function AccountPage({
   const accountId = Number(id);
   if (Number.isNaN(accountId)) return <p>ID must be a number</p>;
 
-  const account = await prisma.account.findUnique({ where: { id: accountId } });
-  if (!account) return <p>Account not found</p>;
+  // AUT-009 Data Isolation Per User: another user's account is not found.
+  const user = await requireUserId();
+  const account = await findOwnAccount(user, accountId);
+  if (!account) notFound();
 
   const { year: currentYear, month: currentMonth } = getEuropeMadridDateParts();
   const currentMonthLabel = formatYearMonth(currentYear, currentMonth);

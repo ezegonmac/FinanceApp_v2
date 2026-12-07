@@ -1,6 +1,7 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,8 @@ const budgetSchema = z.object({
 // GET /api/months/:year/:month/budget
 // MON-003 Monthly Budget
 export async function GET(_request: Request, { params }: Params) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   const { year: yearStr, month: monthStr } = await params;
   const year = parseInt(yearStr, 10);
   const month = parseInt(monthStr, 10);
@@ -20,15 +23,16 @@ export async function GET(_request: Request, { params }: Params) {
   try {
     const monthRecord = await prisma.month.findUnique({
       where: { year_month: { year, month } },
-      include: { budget: true },
+      include: { budgets: { where: { user_id: user } } },
     });
 
-    if (!monthRecord || !monthRecord.budget) {
+    const budgetRecord = monthRecord?.budgets[0];
+    if (!monthRecord || !budgetRecord) {
       return NextResponse.json({ budget: null }, { status: 200 });
     }
 
     return NextResponse.json(
-      { budget: { id: monthRecord.budget.id, amount: Number(monthRecord.budget.amount) } },
+      { budget: { id: budgetRecord.id, amount: Number(budgetRecord.amount) } },
       { status: 200 }
     );
   } catch (error) {
@@ -42,6 +46,8 @@ export async function GET(_request: Request, { params }: Params) {
 
 // PUT /api/months/:year/:month/budget (upsert)
 export async function PUT(request: Request, { params }: Params) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   const { year: yearStr, month: monthStr } = await params;
   const year = parseInt(yearStr, 10);
   const month = parseInt(monthStr, 10);
@@ -57,9 +63,10 @@ export async function PUT(request: Request, { params }: Params) {
       update: {},
     });
 
+    // AUT-009 One budget per user and month
     const budget = await prisma.monthBudget.upsert({
-      where: { month_id: monthRecord.id },
-      create: { month_id: monthRecord.id, amount: parsed.amount },
+      where: { user_month: { user_id: user, month_id: monthRecord.id } },
+      create: { user_id: user, month_id: monthRecord.id, amount: parsed.amount },
       update: { amount: parsed.amount },
     });
 

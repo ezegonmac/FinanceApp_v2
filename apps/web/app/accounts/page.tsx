@@ -3,8 +3,12 @@ import AccountQuickInsightsStrip from "@/components/accounts/AccountQuickInsight
 import { HeaderKPI } from "@/components/ui/header-kpi";
 import { prisma } from "@repo/db";
 import { getEuropeMadridDateParts } from "@repo/utils";
+import { requireUserId } from "@/lib/currentUser";
+import { ownedBy, viaAccount } from "@/app/api/_lib/ownership";
 
+// AUT-009 Data Isolation Per User
 export default async function AccountsPage() {
+  const user = await requireUserId();
   const { year: currentYear, month: currentMonth, day: currentDay } = getEuropeMadridDateParts();
 
   const currentMonthRecord = await prisma.month.findUnique({
@@ -30,7 +34,7 @@ export default async function AccountsPage() {
 
   // Fetch total balance
   const accountsBalanceAgg = await prisma.account.aggregate({
-    where: { active: true },
+    where: { active: true, ...ownedBy(user) },
     _sum: { balance: true },
   });
   const totalBalance = toNumber(accountsBalanceAgg._sum.balance);
@@ -45,7 +49,7 @@ export default async function AccountsPage() {
         year: prevYear,
         month: prevMonth,
       },
-      account: { active: true },
+      account: { active: true, user_id: user },
     },
     select: {
       total_incomes: true,
@@ -66,7 +70,7 @@ export default async function AccountsPage() {
       const currentSnapshots = await prisma.monthSnapshot.findMany({
         where: {
           month_id: currentMonthRecord.id,
-          account: { active: true },
+          account: { active: true, user_id: user },
         },
         select: {
           total_incomes: true,
@@ -104,11 +108,11 @@ export default async function AccountsPage() {
 
     const [incomeAgg, expensesAgg] = await Promise.all([
       prisma.income.aggregate({
-        where: { month_id: monthId },
+        where: { month_id: monthId, ...viaAccount(user) },
         _sum: { amount: true },
       }),
       prisma.expense.aggregate({
-        where: { month_id: monthId },
+        where: { month_id: monthId, ...viaAccount(user) },
         _sum: { amount: true },
       }),
     ]);

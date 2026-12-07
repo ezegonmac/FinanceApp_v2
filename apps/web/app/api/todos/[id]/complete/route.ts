@@ -1,6 +1,7 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,8 @@ interface RouteContext {
 // POST /api/todos/:id/complete
 // TOD-002 Complete a Todo
 export async function POST(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const todoId = Number(id);
@@ -19,8 +22,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Invalid todo id" }, { status: 400 });
     }
 
-    const todo = await prisma.todo.findUnique({
-      where: { id: todoId },
+    const todo = await prisma.todo.findFirst({
+      where: { id: todoId, user_id: user },
       select: {
         id: true,
         type: true,
@@ -61,6 +64,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       const claim = await tx.todo.updateMany({
         where: {
           id: todoId,
+          user_id: user,
           status: "OPEN",
         },
         data: {

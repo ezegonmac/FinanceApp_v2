@@ -6,6 +6,7 @@ import {
   type HistoryInput,
 } from "../../../_lib/performance/historyCalculator";
 import { type InvestmentInput } from "../../../_lib/performance/performanceCalculator";
+import { userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,8 @@ function computeStartDate(timeframe: string, now: Date): string | null {
 // GET /api/investments/performance/history
 // PFA-002 Portfolio Value History
 export async function GET(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     // 1. Validate query params — invalid timeframe defaults to "1Y"
     const { searchParams } = new URL(request.url);
@@ -70,7 +73,9 @@ export async function GET(request: Request) {
 
     // 2. Fetch ALL completed investments (need all for accurate position tracking)
     const investments = await prisma.investment.findMany({
+      // AUT-009 Only the signed-in user's holdings
       where: {
+        ...viaAccount(user),
         status: "COMPLETED",
         executed_at: { not: null },
       },

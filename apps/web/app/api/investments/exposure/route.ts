@@ -2,6 +2,7 @@ import { prisma } from "@repo/db";
 import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { findOwnAccount, notFoundResponse, userIdOrResponse, viaAccount } from "@/app/api/_lib/ownership";
 import {
   computePortfolioExposure,
   type PositionInput,
@@ -22,6 +23,8 @@ const exposureQuerySchema = z.object({
 // GET /api/investments/exposure
 // PFA-004 Portfolio Exposure
 export async function GET(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     // 1. Validate query params
     const { searchParams } = new URL(request.url);
@@ -37,10 +40,15 @@ export async function GET(request: Request) {
       parsed.period ?? `${year}-${String(month).padStart(2, "0")}`;
 
     const exposureType = parsed.type;
+    if (parsed.accountId && !(await findOwnAccount(user, parsed.accountId))) {
+      return notFoundResponse("Account");
+    }
 
     // 3. Compute positions (reuse pattern from existing positions route)
     const investments = await prisma.investment.findMany({
+      // AUT-009 Only the signed-in user's holdings
       where: {
+        ...viaAccount(user),
         status: "COMPLETED",
         ...(parsed.accountId ? { account_id: parsed.accountId } : {}),
       },

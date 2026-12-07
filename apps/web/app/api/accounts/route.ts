@@ -1,6 +1,7 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { ownedBy, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic"; // recommended with Prisma
 
@@ -13,9 +14,12 @@ const accountSchema = z.object({
 
 // GET /api/accounts
 // ACC-002 List Accounts
+// AUT-009 Data Isolation Per User
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
-    const accounts = await prisma.account.findMany();
+    const accounts = await prisma.account.findMany({ where: ownedBy(user) });
 
     return NextResponse.json(accounts, { status: 200 });
   } catch (error) {
@@ -30,7 +34,10 @@ export async function GET() {
 // POST /api/accounts
 // ACC-001 Create an Account
 // ACC-007 Validation Error Reporting
+// AUT-009 Data Isolation Per User
 export async function POST(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const body = await request.json();
 
@@ -42,6 +49,7 @@ export async function POST(request: Request) {
         description: parsed.description ?? undefined,
         icon: parsed.icon ?? undefined,
         balance: parsed.balance ?? 0,
+        user_id: user,
       },
     });
 

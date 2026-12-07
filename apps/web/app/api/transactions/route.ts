@@ -3,6 +3,7 @@ import { getEuropeMadridDateParts } from "@repo/utils";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { notFoundResponse, ownsAllAccounts, userIdOrResponse, viaTransactionAccounts } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic"; // recommended with Prisma
 
@@ -18,9 +19,14 @@ const transactionSchema = z.object({
 });
 
 // GET /api/transactions
+// AUT-009 Data Isolation Per User
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
-    const transactions = await prisma.transaction.findMany();
+    const transactions = await prisma.transaction.findMany({
+      where: viaTransactionAccounts(user),
+    });
     return NextResponse.json(transactions, { status: 200 });
   } catch (error) {
     return NextResponse.json(
@@ -34,18 +40,24 @@ export async function GET() {
 // LED-003 Create a Transaction (Transfer)
 // LED-010 Balance Mutation Semantics
 // LED-011 MonthSnapshot Aggregation
+// AUT-009 Data Isolation Per User
 export async function POST(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const body = await request.json();
-
     // Validate incoming request
     const parsed = transactionSchema.parse(body);
+    if (!(await ownsAllAccounts(user, [parsed.from_account_id, parsed.to_account_id]))) {
+      return notFoundResponse("Account");
+    }
 
     const automated = parsed.automated ?? true;
 
     if (!automated) {
       const todo = await prisma.todo.create({
         data: {
+          user_id: user,
           type: "TRANSACTION",
           origin: "MANUAL",
           status: "OPEN",

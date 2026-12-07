@@ -1,5 +1,7 @@
 import { PerformanceView } from "@/components/performance/PerformanceView";
 import { prisma } from "@repo/db";
+import { requireUserId } from "@/lib/currentUser";
+import { viaAccount } from "@/app/api/_lib/ownership";
 import {
   computePortfolioPerformance,
   type InvestmentInput,
@@ -8,14 +10,16 @@ import { computeTWR, type CashFlowEvent } from "@/app/api/_lib/performance/twrCa
 
 export const dynamic = "force-dynamic";
 
+// AUT-009 Data Isolation Per User
 export default async function PerformancePage() {
+  const user = await requireUserId();
   let data: { summary: Record<string, string>; positions: Record<string, unknown>[] } | null = null;
   let error = false;
 
   try {
     // 1. Fetch all COMPLETED investments
     const investments = await prisma.investment.findMany({
-      where: { status: "COMPLETED", executed_at: { not: null } },
+      where: { status: "COMPLETED", executed_at: { not: null }, ...viaAccount(user) },
       select: { asset_id: true, type: true, units: true, total_amount: true, executed_at: true },
     });
 

@@ -46,7 +46,7 @@ apps/web/
 │   ├── todos/                  # Todos list
 │   ├── playground/             # Dev playground (dev only)
 │   └── api/
-│       ├── _lib/               # Server-side logic (NOT route handlers)
+│       ├── _lib/               # Server-side logic (NOT route handlers); ownership.ts scopes queries per user
 │       │   ├── jobs/           # Daily job + per-type processors
 │       │   └── snapshots/      # MonthSnapshot recalculation
 │       ├── auth/               # Auth.js (NextAuth) handler
@@ -112,6 +112,7 @@ apps/web/
 
 - Every route file exports `export const dynamic = "force-dynamic"` (Prisma requirement)
 - Zod schema is declared at the top of the file and `.parse(body)` is called before any DB access
+- Every route and page that reads or writes personal data scopes it to the signed-in user with the helpers in `app/api/_lib/ownership.ts` (`userIdOrResponse`, `ownedBy`, `viaAccount`, `viaTransactionAccounts`, `findOwnAccount`, `ownsAllAccounts`). Another user's record returns the same 404 as a missing one. Pages use `requireUserId()` and `notFound()`. The daily job is system-wide and reads no session
 - `ZodError` → 400, all other errors → 500
 - Every route file exports an `OPTIONS()` handler returning 405 with an `Allow` header
 - Routes under `/api/admin/` start with `denyUnlessAdmin()` from `lib/currentUser.ts` (403 for non-administrators); admin pages call `isAdmin()` and `notFound()`, and server actions check `isAdmin()` themselves

@@ -52,7 +52,7 @@ series and portfolio figure SHALL be computed only from their records.
 
 #### Scenario: Daily job covers every user
 - **WHEN** the daily job runs
-- **THEN** it processes the due items of every user and each created todo belongs to the owner of its recurrent item's account
+- **THEN** it processes the due items of every user, without needing a signed-in user
 
 #### Scenario: Existing data assigned on upgrade
 - **WHEN** the system is upgraded while accounts, month budgets, todos or favorite assets already exist

@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -14,11 +15,15 @@ const toMonthLabel = (year: number, month: number) =>
 
 // MET-003 Account Balance Series
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const months = await prisma.month.findMany({
-      where: { monthSnapshots: { some: {} } },
+      // AUT-009 Only the signed-in user's snapshots
+      where: { monthSnapshots: { some: { account: { user_id: user } } } },
       include: {
         monthSnapshots: {
+          where: { account: { user_id: user } },
           include: {
             account: {
               select: { id: true, name: true },
@@ -48,7 +53,7 @@ export async function GET() {
     const accountIds = [...accountNameById.keys()];
 
     const currentAccounts = await prisma.account.findMany({
-      where: { id: { in: accountIds } },
+      where: { id: { in: accountIds }, user_id: user },
       select: { id: true, balance: true },
     });
 

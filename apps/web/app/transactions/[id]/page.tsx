@@ -1,5 +1,7 @@
 import { prisma } from "@repo/db";
 import { notFound } from "next/navigation";
+import { requireUserId } from "@/lib/currentUser";
+import { viaTransactionAccounts } from "@/app/api/_lib/ownership";
 import EditTransactionForm from "@/components/transactions/EditTransactionForm";
 
 type Props = {
@@ -9,6 +11,8 @@ type Props = {
 };
 
 export default async function TransactionPage({ params }: Props) {
+  // AUT-009 Data Isolation Per User
+  const user = await requireUserId();
   const { id } = await params;
   const transactionId = Number(id);
 
@@ -17,8 +21,8 @@ export default async function TransactionPage({ params }: Props) {
   }
 
   const [transaction, accounts] = await Promise.all([
-    prisma.transaction.findUnique({
-      where: { id: transactionId },
+    prisma.transaction.findFirst({
+      where: { id: transactionId, ...viaTransactionAccounts(user) },
       include: {
         month: true,
         from_account: true,
@@ -26,6 +30,7 @@ export default async function TransactionPage({ params }: Props) {
       },
     }),
     prisma.account.findMany({
+      where: { user_id: user },
       orderBy: [{ active: "desc" }, { name: "asc" }],
       select: {
         id: true,

@@ -109,8 +109,7 @@ account. Validation errors keep their current 400 codes. A missing session gives
 - A todo created from the UI or API takes the user from the session. If it
   references accounts or recurrent items, those must be owned by the user, using
   the same checks as other creates.
-- A todo created by the daily job takes the owner from the recurrent item's
-  account.
+- The daily job does not create todos (checked in `api/_lib/jobs`), so nothing there needs an owner.
 - `complete`, `skip` and `reopen` find the todo with `where: { id, user_id }`.
   Where they act on accounts, those accounts are checked as well.
 
@@ -124,7 +123,7 @@ The budget route upserts on that compound key. `Month` itself stays shared, and
 
 The job stays a system-wide run with one `JobRun` per Madrid date. It finds due
 items by status and month and does not read a session, so no query needs a user.
-Only the todo creation in the processors changes (decision 4). Snapshot
+The processors need no change. Snapshot
 recalculation works on account and month ids and needs no change. A route that
 recalculates all snapshots for a month can recalculate every user's accounts,
 which is correct but does more work than needed. That is left as is.
@@ -180,14 +179,8 @@ the backfill has to run before the columns become required. For each of `Account
 
 For favorites: create `UserFavoriteAsset`, insert one row per asset with
 `is_favorite = true` for the first administrator, then drop `Asset.is_favorite`.
-If there is no administrator, the insert adds no rows (the select returns nothing)
-and the favorites are lost, so the backup and the deploy order matter here too.
-
-For `MonthBudget`, add a plain index on `month_id` before dropping the unique
-index (the foreign key needs one), then add `UNIQUE (user_id, month_id)`.
-
-After writing it, run `prisma migrate diff` from the migrated database to the
-schema and confirm there is no difference.
+If favorites exist and there is no administrator, the insert fails on the required
+`user_id` and the migration stops, so favorites are never lost silently.
 
 Failure mode: if rows exist and no administrator exists, step 3 fails because
 `user_id` stays null. MariaDB does not roll back schema changes, so the table

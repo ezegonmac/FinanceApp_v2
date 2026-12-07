@@ -1,5 +1,6 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,8 @@ interface RouteContext {
 // POST /api/todos/:id/reopen
 // TOD-003 Skip and Reopen a Todo
 export async function POST(_request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const todoId = Number(id);
@@ -21,6 +24,7 @@ export async function POST(_request: Request, { params }: RouteContext) {
     const updated = await prisma.todo.updateMany({
       where: {
         id: todoId,
+        user_id: user,
         status: { in: ["DONE", "SKIPPED"] },
       },
       data: {

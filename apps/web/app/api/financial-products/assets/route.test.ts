@@ -6,6 +6,8 @@ const mockCreate = vi.fn();
 const mockDelete = vi.fn();
 const mockProviderMappingFindUnique = vi.fn();
 
+// AUT-009 The routes read the signed-in user; these tests sign in as user 1.
+vi.mock("@/lib/currentUser", () => ({ requireUserId: async () => 1 }));
 vi.mock("@repo/db", () => ({
   prisma: {
     asset: {
@@ -18,6 +20,8 @@ vi.mock("@repo/db", () => ({
       findUnique: (...args: unknown[]) => mockProviderMappingFindUnique(...args),
       create: vi.fn(),
     },
+    // AUT-009 Favorites are per user
+    userFavoriteAsset: { count: vi.fn(async () => 0) },
   },
 }));
 
@@ -37,13 +41,16 @@ describe("GET /api/financial-products/assets", () => {
 
     expect(response.status).toBe(200);
     expect(body).toEqual([]);
-    expect(mockFindMany).toHaveBeenCalledWith({ orderBy: { name: "asc" }, include: { providerMappings: true } });
+    expect(mockFindMany).toHaveBeenCalledWith({
+      orderBy: { name: "asc" },
+      include: { providerMappings: true, favorites: { where: { user_id: 1 }, select: { id: true } } },
+    });
   });
 
   it("returns 200 with list ordered by name", async () => {
     const assets = [
-      { id: 1, ticker: "AAPL", name: "Apple Inc", asset_type: "STOCK", price_frequency: "INTRADAY", currency: "USD" },
-      { id: 2, ticker: "MSFT", name: "Microsoft Corp", asset_type: "STOCK", price_frequency: "INTRADAY", currency: "USD" },
+      { id: 1, ticker: "AAPL", name: "Apple Inc", asset_type: "STOCK", price_frequency: "INTRADAY", currency: "USD", favorites: [{ id: 9 }] },
+      { id: 2, ticker: "MSFT", name: "Microsoft Corp", asset_type: "STOCK", price_frequency: "INTRADAY", currency: "USD", favorites: [] },
     ];
     mockFindMany.mockResolvedValue(assets);
 
@@ -51,8 +58,11 @@ describe("GET /api/financial-products/assets", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual(assets);
-    expect(mockFindMany).toHaveBeenCalledWith({ orderBy: { name: "asc" }, include: { providerMappings: true } });
+    // The signed-in user's favorite rows become an is_favorite boolean.
+    expect(body).toEqual([
+      { id: 1, ticker: "AAPL", name: "Apple Inc", asset_type: "STOCK", price_frequency: "INTRADAY", currency: "USD", is_favorite: true },
+      { id: 2, ticker: "MSFT", name: "Microsoft Corp", asset_type: "STOCK", price_frequency: "INTRADAY", currency: "USD", is_favorite: false },
+    ]);
   });
 });
 
@@ -131,7 +141,7 @@ describe("POST /api/financial-products/assets", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual(existingAsset);
+    expect(body).toEqual({ ...existingAsset, is_favorite: false });
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
@@ -151,7 +161,7 @@ describe("POST /api/financial-products/assets", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual(newAsset);
+    expect(body).toEqual({ ...newAsset, is_favorite: false });
     expect(mockCreate).toHaveBeenCalledWith({
       data: {
         ticker: "AAPL",

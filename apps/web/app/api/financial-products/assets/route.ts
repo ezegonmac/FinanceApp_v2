@@ -1,6 +1,8 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { userIdOrResponse } from "@/app/api/_lib/ownership";
+import { favoritesInclude, isFavoriteFor, withIsFavorite } from "@/app/api/_lib/financialProducts/favorites";
 
 export const dynamic = "force-dynamic";
 
@@ -16,14 +18,16 @@ const createAssetSchema = z.object({
 
 // GET /api/financial-products/assets
 // MKT-001 Asset Catalog and Provider Mapping
+// AUT-009 The catalog is shared, is_favorite is the signed-in user's
 export async function GET() {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const assets = await prisma.asset.findMany({
       orderBy: { name: "asc" },
-      include: { providerMappings: true },
+      include: { providerMappings: true, ...favoritesInclude(user) },
     });
-
-    return NextResponse.json(assets, { status: 200 });
+    return NextResponse.json(assets.map(withIsFavorite), { status: 200 });
   } catch (error) {
     console.error("GET /api/financial-products/assets error:", error);
     return NextResponse.json(
@@ -36,6 +40,8 @@ export async function GET() {
 // POST /api/financial-products/assets
 // MKT-001 Asset Catalog and Provider Mapping
 export async function POST(request: Request) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const body = await request.json();
     const parsed = createAssetSchema.parse(body);
@@ -65,7 +71,10 @@ export async function POST(request: Request) {
           where: { id: existingByIsin.id },
           include: { providerMappings: true },
         });
-        return NextResponse.json(refreshed, { status: 200 });
+        return NextResponse.json(
+          { ...refreshed, is_favorite: await isFavoriteFor(user, existingByIsin.id) },
+          { status: 200 },
+        );
       }
     }
 
@@ -81,7 +90,10 @@ export async function POST(request: Request) {
     });
 
     if (existingMapping) {
-      return NextResponse.json(existingMapping.asset, { status: 200 });
+      return NextResponse.json(
+        { ...existingMapping.asset, is_favorite: await isFavoriteFor(user, existingMapping.asset.id) },
+        { status: 200 },
+      );
     }
 
     // 3. Create new asset + provider mapping atomically
@@ -103,7 +115,7 @@ export async function POST(request: Request) {
       include: { providerMappings: true },
     });
 
-    return NextResponse.json(newAsset, { status: 200 });
+    return NextResponse.json({ ...newAsset, is_favorite: false }, { status: 200 });
   } catch (error) {
     console.error("POST /api/financial-products/assets error:", error);
     if (error instanceof z.ZodError) {

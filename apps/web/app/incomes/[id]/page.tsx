@@ -1,5 +1,7 @@
 import { prisma } from "@repo/db";
 import { notFound } from "next/navigation";
+import { requireUserId } from "@/lib/currentUser";
+import { viaAccount } from "@/app/api/_lib/ownership";
 import EditIncomeForm from "@/components/incomes/EditIncomeForm";
 
 type Props = {
@@ -9,6 +11,8 @@ type Props = {
 };
 
 export default async function IncomePage({ params }: Props) {
+  // AUT-009 Data Isolation Per User
+  const user = await requireUserId();
   const { id } = await params;
   const incomeId = Number(id);
 
@@ -16,8 +20,8 @@ export default async function IncomePage({ params }: Props) {
     notFound();
   }
 
-  const income = await prisma.income.findUnique({
-    where: { id: incomeId },
+  const income = await prisma.income.findFirst({
+    where: { id: incomeId, ...viaAccount(user) },
     include: {
       month: true,
       account: true,

@@ -1,6 +1,7 @@
 import { prisma } from "@repo/db";
 import { NextResponse } from "next/server";
 import { recalculateMonthSnapshot } from "@/app/api/_lib/snapshots/recalculateMonthSnapshot";
+import { viaAccount, userIdOrResponse } from "@/app/api/_lib/ownership";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ interface RouteContext {
 
 // REC-005 Delete a Recurrent Item
 export async function DELETE(request: Request, { params }: RouteContext) {
+  const user = await userIdOrResponse();
+  if (user instanceof Response) return user;
   try {
     const { id } = await params;
     const recurrentInvestmentId = Number(id);
@@ -20,8 +23,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Invalid recurrent investment id" }, { status: 400 });
     }
 
-    const recurrentInvestment = await prisma.recurrentInvestment.findUnique({
-      where: { id: recurrentInvestmentId },
+    const recurrentInvestment = await prisma.recurrentInvestment.findFirst({
+      where: { id: recurrentInvestmentId, ...viaAccount(user) },
       include: {
         runs: {
           include: {

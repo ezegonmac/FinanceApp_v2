@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import type { Asset } from "@repo/db";
+import type { AssetWithFavorite as Asset } from "@/app/api/_lib/financialProducts/types";
 import { AssetSearch } from "./AssetSearch";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
