@@ -14,6 +14,7 @@ interface RouteContext {
  * Syncs and returns the asset price for the given date.
  * Used by the form to preview the unit price before submitting.
  */
+// INV-008 Price Preview
 export async function GET(request: Request, { params }: RouteContext) {
   try {
     const { id } = await params;

@@ -2576,3 +2576,51 @@ look-through with coverage). Allocation drift is proposed but not built.
   DAILY assets.
 - **Position route.** `GET .../assets/[id]/position` does not check that the asset
   exists; an unknown id returns zeros instead of a 404.
+
+
+---
+
+## Audit Addendum — Area F: Investments & Positions
+
+> Audit of the legacy `specs/investments.md` against the code.
+> `openspec/specs/investments/spec.md` was rewritten from the code. Where this
+> addendum disagrees with the earlier Investments analysis above, this addendum
+> is correct.
+
+### Added to the spec from code
+
+- The **price preview** endpoint (`.../investments/price-check`), which no earlier
+  document specified (INV-008).
+- Input validation and amount-mode rules: manual values win when both modes are
+  given, the price lookup uses the execution date or the latest earlier price,
+  derived units are rounded to six decimals, and missing price data or a missing
+  execution date is a 400.
+- Execution-date handling, the background exposure sync after a BUY, negative
+  balances being allowed, pagination limits, and the 404/400 outcomes.
+
+### Where the legacy spec disagrees with the code
+
+- "Asset deleted: investments remain for historical record" does not hold.
+  `Investment.asset_id` has no cascade, so deleting an asset that has investments
+  most likely fails (see the Market Data addendum).
+- "Recurring investment plans out of scope" is outdated. Recurrent investments
+  now exist (Recurrent Items).
+- "Multi-currency conversion out of scope" still matches: amounts are treated as
+  being in the account's currency.
+
+### Open observations
+
+- **Pending SELL.** A SELL for a future month is checked against holdings only
+  when it is created. The daily job does not check again when it completes it, so
+  holdings that changed in between could go negative.
+- **Cancelling a BUY.** Cancelling a completed BUY does not check whether later
+  SELLs still depend on those units.
+- **Position cost.** `total_invested` in positions is the sum of BUY amounts and
+  ignores SELLs, which differs from the cost basis used in Portfolio Analytics.
+- **Valuation price.** The current value uses the most recent stored price of any
+  granularity, so it can be an intraday price for some assets.
+- **List route.** `GET .../investments` does not check that the account exists and
+  returns an empty page for an unknown id.
+- **UI.** The investment forms and pages are not specified here. The older Kiro
+  folder `.kiro/specs/investments-ui` holds UI requirements to review in the
+  later `.kiro/specs` pass.
