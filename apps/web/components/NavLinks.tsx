@@ -12,6 +12,7 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import DebugIndicator from "@/components/debug/DebugIndicator";
+import NavDropdown from "@/components/NavDropdown";
 
 const navLinks: { href: string; label: string }[] = [
   { href: "/",               label: "Home"          },
@@ -29,13 +30,17 @@ const investmentsLinks = [
   { href: "/investments/exposure",    label: "Exposure"     },
 ];
 
+// ADM-005 Shown only to administrators.
+const adminLinks = [
+  { href: "/admin",       label: "Admin" },
+  { href: "/admin/users", label: "Users" },
+];
 const devLinks = [
-  { href: "/admin",      label: "Admin"      },
   { href: "/playground", label: "Playground" },
   { href: "/months",     label: "Months"     },
 ];
 
-export default function NavLinks() {
+export default function NavLinks({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -121,37 +126,16 @@ export default function NavLinks() {
         </NavigationMenuList>
       </NavigationMenu>
 
-      {/* Dev dropdown — inline, same height as nav links */}
-      <NavigationMenu viewport={false}>
-        <NavigationMenuList>
-          <NavigationMenuItem>
-            <NavigationMenuTrigger
-              className={cn(
-                "group relative h-14 px-5 text-sm font-normal whitespace-nowrap rounded-none",
-                "text-muted-foreground transition-colors",
-                "!bg-transparent hover:!bg-transparent focus:!bg-transparent",
-                "data-[state=open]:!bg-transparent data-[state=open]:hover:!bg-transparent data-[state=open]:focus:!bg-transparent",
-                "hover:text-foreground data-[state=open]:text-foreground",
-              )}
-            >
-              Dev
-              <DebugIndicator />
-              <span className="absolute inset-x-0 -bottom-px h-[3px] bg-muted-foreground/30 opacity-0 transition-opacity group-hover:opacity-100 group-data-[state=open]:bg-primary group-data-[state=open]:opacity-100" />
-            </NavigationMenuTrigger>
-            <NavigationMenuContent className="flex flex-col p-1 min-w-[8rem]">
-              {devLinks.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="block rounded-sm px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-                >
-                  {label}
-                </Link>
-              ))}
-            </NavigationMenuContent>
-          </NavigationMenuItem>
-        </NavigationMenuList>
-      </NavigationMenu>
+      {/* Admin dropdown, administrators only (ADM-005) */}
+      {isAdmin && (
+        <NavDropdown
+          label="Admin"
+          links={adminLinks}
+          active={pathname.startsWith("/admin")}
+        />
+      )}
+      {/* Dev dropdown */}
+      <NavDropdown label="Dev" links={devLinks} trailing={<DebugIndicator />} />
     </div>
   );
 }

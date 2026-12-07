@@ -1,6 +1,7 @@
 "use server";
 
 import { applyPendingTransactionsForCurrentMadridMonth } from "@/app/api/_lib/jobs/applyPendingTransactions";
+import { isAdmin } from "@/lib/currentUser";
 
 export type RunPendingJobState = {
   ok: boolean;
@@ -12,7 +13,11 @@ export type RunPendingJobState = {
 };
 
 // ADM-001 Trigger the Daily Job
+// ADM-005 Administrator-Only Access (server actions are not covered by the proxy)
 export async function runPendingJobAction(): Promise<RunPendingJobState> {
+  if (!(await isAdmin())) {
+    return { ok: false, message: "Forbidden" };
+  }
   try {
     const result = await applyPendingTransactionsForCurrentMadridMonth();
 

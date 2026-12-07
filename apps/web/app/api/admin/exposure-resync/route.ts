@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@repo/db";
 import { fetchExposureFromYahoo } from "../../_lib/exposure/yahooFetcher";
 import { resolveCanonicalCategory } from "../../_lib/exposure/normalizer";
+import { denyUnlessAdmin } from "@/lib/currentUser";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,10 @@ const resyncSchema = z.object({
 
 // POST /api/admin/exposure-resync
 // ADM-004 Admin Exposure Re-sync
+// ADM-005 Administrator-Only Access
 export async function POST(request: Request) {
+  const denied = await denyUnlessAdmin();
+  if (denied) return denied;
   try {
     const body = await request.json();
     const parsed = resyncSchema.parse(body);

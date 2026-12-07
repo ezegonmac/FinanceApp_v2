@@ -9,10 +9,11 @@ export default defineConfig({
     exclude: ["node_modules/**", ".next/**"],
   },
   resolve: {
-    alias: {
-      "@/": path.resolve(__dirname, "./"),
-      "@repo/utils": path.resolve(__dirname, "../../packages/utils/src/index.ts"),
-      "@repo/db": path.resolve(__dirname, "../../packages/db/src/index.ts"),
-    },
+    alias: [
+      // "@/x" must resolve to "<apps/web>/x" (a plain "@/" key drops the separator).
+      { find: /^@\//, replacement: path.resolve(__dirname, "./") + "/" },
+      { find: "@repo/utils", replacement: path.resolve(__dirname, "../../packages/utils/src/index.ts") },
+      { find: "@repo/db", replacement: path.resolve(__dirname, "../../packages/db/src/index.ts") },
+    ],
   },
 });

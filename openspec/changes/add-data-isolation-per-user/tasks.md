@@ -24,7 +24,7 @@ passes.
 
 ## 2. Test setup and shared helpers (design decisions 2, 3, 9)
 
-- [ ] 2.1 Fix the `"@/"` alias in `apps/web/vitest.config.ts` and confirm
+- [x] 2.1 Fix the `"@/"` alias in `apps/web/vitest.config.ts` and confirm
   `accounts/[id]/investments/investments.property.test.ts` loads.
 - [ ] 2.2 Add `apps/web/app/api/_lib/ownership.ts` with `userIdOrResponse`, the
   filter builders, `findOwnAccount`, `ownsAllAccounts` and `notFound`.

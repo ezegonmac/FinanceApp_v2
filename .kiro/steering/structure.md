@@ -31,7 +31,8 @@ apps/web/
 │   ├── page.tsx                # Home/dashboard
 │   ├── login/                  # Login page (Auth.js credentials)
 │   ├── accounts/               # Account list + [id] detail
-│   ├── admin/                  # Admin panel (job trigger, debug)
+│   ├── admin/                  # Admin panel (job trigger, debug), administrators only
+│   │   └── users/              # User list and creation (administrators only)
 │   ├── expenses/[id]/          # Expense detail
 │   ├── incomes/[id]/           # Income detail
 │   ├── transactions/[id]/      # Transaction detail
@@ -61,7 +62,7 @@ apps/web/
 │       ├── recurrent-investments/
 │       ├── months/             # Month upsert + nested queries
 │       ├── metrics/            # Balances, monthly-summary, balance-series
-│       ├── admin/              # Admin operations (e.g. exposure re-sync)
+│       ├── admin/              # Admin operations (exposure re-sync, users), administrators only
 │       ├── todos/
 │       └── internal/jobs/      # Cron-only endpoint (Bearer auth)
 ├── components/
@@ -76,9 +77,14 @@ apps/web/
 │   ├── snapshots/
 │   ├── metrics/
 │   ├── todos/
+│   ├── users/                  # UsersTable, AddUserForm (admin)
 │   └── debug/                  # DebugContext + DebugIndicator
 └── lib/
-    └── utils.ts                # cn() helper
+    ├── utils.ts                # cn() helper
+    ├── auth.ts                 # Auth.js setup (login, JWT session)
+    ├── authenticate.ts         # Login check, first administrator from env
+    ├── password.ts             # scrypt hashPassword / verifyPassword
+    └── currentUser.ts          # requireUserId, isAdmin, denyUnlessAdmin
 ```
 
 ## Naming Conventions
@@ -108,6 +114,7 @@ apps/web/
 - Zod schema is declared at the top of the file and `.parse(body)` is called before any DB access
 - `ZodError` → 400, all other errors → 500
 - Every route file exports an `OPTIONS()` handler returning 405 with an `Allow` header
+- Routes under `/api/admin/` start with `denyUnlessAdmin()` from `lib/currentUser.ts` (403 for non-administrators); admin pages call `isAdmin()` and `notFound()`, and server actions check `isAdmin()` themselves
 - Account-scoped resources live under `/api/accounts/[id]/<resource>` (nested routes)
 - The internal cron endpoint (`/api/internal/jobs/...`) checks `Authorization: Bearer <CRON_SECRET>`
 

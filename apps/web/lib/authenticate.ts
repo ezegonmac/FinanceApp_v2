@@ -1,14 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@repo/db";
 import { env } from "./env";
+import { normalizeEmail } from "./email";
 import { hashPassword, verifyPassword } from "./password";
 
 export type AuthenticatedUser = { id: string; email: string };
-
-// AUT-008 Emails are stored trimmed and in lowercase.
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
 
 function safeEqual(a: string, b: string): boolean {
   const digest = (value: string) => createHash("sha256").update(value).digest();

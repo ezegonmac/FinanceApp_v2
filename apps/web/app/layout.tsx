@@ -6,6 +6,7 @@ import { DebugProvider } from "@/components/debug/DebugContext";
 import NavLinks from "@/components/NavLinks";
 import { cn } from "@/lib/utils";
 import { auth } from "@/lib/auth";
+import { isAdmin } from "@/lib/currentUser";
 import { SignOutButton } from "@/components/SignOutButton";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
+  // ADM-005 The Admin dropdown is only shown to administrators.
+  const admin = session ? await isAdmin() : false;
 
   return (
     <html lang="en" className={cn("font-sans", inter.variable, jetbrains.variable)}>
@@ -26,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {session && (
             <header className="sticky top-0 z-40 border-b border-border bg-card">
               <div className="flex items-center h-14 px-8">
-                <NavLinks />
+                <NavLinks isAdmin={admin} />
                 <div className="ml-auto">
                   <SignOutButton />
                 </div>
