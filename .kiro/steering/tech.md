@@ -4,7 +4,7 @@
 
 - **Turborepo v2** with npm workspaces
 - **Package manager:** npm 11.10.0 (`npm@11.10.0` in `packageManager`)
-- **Node:** >=18 required
+- **Node:** >=22.12.0 required
 - Turbo pipeline ensures `db:generate` (Prisma client) always runs before `dev` and `build`
 
 ## Applications

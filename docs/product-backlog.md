@@ -47,8 +47,29 @@ archive) and this file for the highest existing number of that prefix.
 | MIL-001 | Financial milestones: invested amount, net worth, portfolio value and expense coverage, with progress and first-reached date. | Planned |
 | JOB-005 | Dedicated scheduled price-sync job for tracked assets. | Planned |
 | JOB-006 | Server cron automation for the daily job (operational). | Planned |
+| ACC-008 | Shift-click on a row of the Accounts table does not open the account in a new tab. | Defect |
+| GEN-001 | Sort, filter and search the lists of accounts, transactions, incomes and expenses, beyond the existing month filter and pagination. | Planned |
 | AUT-006 | **Security:** the middleware skips authentication for any path containing a dot. Id segments that parse as numbers with a dot (for example `/api/accounts/1.0`) therefore reach the route handlers without a session, so protected data may be readable, changeable and deletable without logging in. Found by reading the code; not yet tried against a running app. | Defect |
 | MKT-008 | Currency on asset plots. The README reports that plots always show `$` and ignore the asset's currency. Checked so far: the price chart axis and marker detail card use the asset's currency, but marker tooltips show `$` for any currency other than EUR or GBP. Other plots are not checked yet. | Defect |
+
+## Ideas without an ID yet
+
+Too vague to specify, so they get no ID until they become concrete.
+
+- Prioritize icons and visual cues across the UI.
+- Improve the cleanliness and usability of the data-driven screens.
+- A calendar for visualizing dates.
+
+## Technical and project tasks
+
+Not functional requirements, so they have no requirement IDs.
+
+- Containerize the app with Docker (the database already runs in Docker).
+- Fix the Prisma console, reported as not working.
+- Create the packages `mobile`, `shared` (shared types and utilities) and `api`.
+- Deploy a production version.
+- Upload the ERD to dbdocs and update `erd.png`.
+- Build a covering automated test suite. Most areas currently have no tests.
 
 ## Drafts
 
