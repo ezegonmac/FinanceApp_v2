@@ -2624,3 +2624,67 @@ look-through with coverage). Allocation drift is proposed but not built.
 - **UI.** The investment forms and pages are not specified here. The older Kiro
   folder `.kiro/specs/investments-ui` holds UI requirements to review in the
   later `.kiro/specs` pass.
+
+
+---
+
+## Audit Addendum — Area G: Portfolio Analytics
+
+> Audit of the legacy `specs/portfolio-performance.md` and
+> `specs/portfolio-exposure.md` against the code.
+> `openspec/specs/portfolio-analytics/spec.md` was rewritten from the code, and
+> the Admin re-sync requirement (ADM-004) was completed. Where this addendum
+> disagrees with the earlier Portfolio Analytics analysis above, this addendum is
+> correct. Several statements in that earlier analysis came from the legacy specs
+> rather than the code, and some were wrong (see below).
+
+### Added to the spec from code
+
+- Performance: what counts as a position, how the average-cost basis is built,
+  the portfolio totals, daily change, time-weighted return, the price-freshness
+  flag, history rules (timeframes, defaults, carry-forward, start date) and the
+  per-asset response.
+- Exposure: query parameters including the optional `accountId` filter, how
+  percentages are weighted, coverage, the per-position coverage breakdown, and
+  the "Other / Unclassified" remainder, which the **page** computes, not the API.
+- Exposure sync: which assets are synced, how provider data is normalized, and
+  failure handling. ADM-004 now covers validation, the 404 and 502 outcomes, and
+  the response.
+
+### Where the legacy specs disagree with the code
+
+- **Country exposure for funds does not exist.** For funds, ETFs and ETPs the
+  fetcher returns sector weightings and an empty country list. Only a single stock
+  gets a country (at 100%). The country view is therefore mostly empty for fund
+  holdings, which the legacy spec says are supported.
+- **Positions without a price.** The legacy spec excludes them from totals. The
+  code returns them with zeros but still counts their cost in the total invested,
+  so total gain/loss is understated.
+- **Daily change.** The legacy spec uses the previous trading day and shows "—"
+  when there is none. The code compares the two most recent stored prices of any
+  granularity and returns 0 when there is only one.
+- **Time-weighted return.** The legacy spec says modified Dietz over daily
+  sub-periods. The code chains sub-periods between operations and values the
+  portfolio before each operation at today's prices, so it is an approximation.
+- **Breakdown by account.** The legacy spec asks for a secondary breakdown by
+  account. There is none in the performance API, which aggregates globally.
+- **Exposure positions.** The legacy spec says exposure uses the position held
+  when the monthly snapshot ran. The code uses the current positions with the
+  stored percentages of the requested period.
+- **Invalid timeframe.** The history and per-asset endpoints silently fall back to
+  1Y instead of returning a 400.
+
+### Open observations
+
+- **Operations without an execution date** are left out of performance and
+  history, but counted in the positions of the Investments area, so the two views
+  can disagree on older records.
+- **Per-asset current price** is the last daily price inside the selected window.
+  If the window has no price, the current price and value come out as 0.
+- **Label mappings** are looked up by provider and label without the exposure
+  type, so the same label used as both a sector and a country would share one
+  category.
+- **UI not specified.** Summary cards, the positions table (default sort by
+  current value, descending), the timeframe selector and the asset detail chart
+  exist, but the page layout is not specified. The empty-state wording from the
+  legacy spec was not found in the components.

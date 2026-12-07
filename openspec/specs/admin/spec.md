@@ -49,7 +49,18 @@ provider data, via `POST /api/admin/exposure-resync`.
 - **WHEN** the administrator triggers a re-sync for an asset and period
 - **THEN** the system fetches fresh exposure data and overwrites that asset's exposure snapshot for the period
 
+#### Scenario: Re-sync result
+
+- **WHEN** a re-sync succeeds
+- **THEN** the system replaces both the sector and country rows for that asset and period and returns the asset id, the period, and how many sector and country rows it created
+
 #### Scenario: Provider has no data
 
 - **WHEN** the provider returns no exposure data for the asset
-- **THEN** the system reports the failure without overwriting with empty data
+- **THEN** the system returns a 502 status and leaves the existing snapshot untouched
+
+#### Scenario: Invalid input or unknown asset
+
+- **WHEN** the asset id is not a positive integer, or the period is not in YYYY-MM form
+- **THEN** the system returns a 400 status
+- **AND** returns a 404 status when the asset does not exist
