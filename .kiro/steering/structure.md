@@ -13,8 +13,8 @@
 │   ├── utils/        # Shared utilities
 │   ├── eslint-config/
 │   └── typescript-config/
-├── docs/             # Project documentation (SDD plan, assessments)
-├── specs/            # Feature specs (backlog-linked)
+├── docs/             # Project documentation (SDD plan, product backlog)
+├── openspec/         # Canonical specs (specs/) and proposed changes (changes/)
 ├── docker/           # Docker support files
 ├── docker-compose.yml # Local MariaDB service (used by db:start/db:stop)
 ├── package.json      # Root workspace scripts
