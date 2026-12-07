@@ -71,6 +71,93 @@ Too vague to specify, so they get no ID until they become concrete.
 - Improve the cleanliness and usability of the data-driven screens.
 - A calendar for visualizing dates.
 
+## Candidate directions without an ID yet
+Source: a design discussion about lowering the barrier to start and maintain the
+app. These are kept without IDs on purpose: they may be split, merged or dropped.
+Assign an ID when an item becomes concrete, which will probably happen first for
+the multi-user foundation.
+
+**Problem.** Starting requires entering every account balance and recurrent item
+by hand, checking that everything is coherent, and updating it every month.
+**Scope decision.** The app stays at month level: income, expenses, savings and
+the amount invested per product at month end. Item-level chat questions (for
+example "how much did I spend on food?") are out of scope for now.
+
+### Multi-user foundation
+Do this before bank connections or imported data exist, because adding ownership
+afterwards means changing every table and query.
+- Users stored in the database, replacing the credentials in environment
+  variables (see AUT-007 for the current password handling).
+- `user_id` on every owned table, with every query scoped by it and uniqueness
+  constraints that include the user (for example `Month`: user, year, month).
+- Daily job runs per user.
+- Market data (assets and prices) stays shared.
+- Out of scope for now: signup flow, billing, email verification.
+- Likely split into separate changes: users and auth, then ownership scoping,
+  then per-user daily job.
+
+### Guided month-end close
+A screen prefilled from the previous month for entering month-end balances and
+amounts invested. Useful without any integration.
+
+### Statement upload and import
+Upload CSV or PDF statements for accounts that cannot be synced. Rules classify
+each transaction first (own-account transfer, income, expense, investment) and a
+small AI model handles the remainder.
+- Month totals come mostly from balance changes, so classification is only needed
+  to separate transfers, savings and investments from spending.
+- The AI proposes changes and the user confirms a draft before anything is saved.
+- Imports are idempotent, so uploading the same statement twice creates no
+  duplicates.
+
+### Recurrence detection
+Suggest recurrent items from imported history ("12.99 monthly, create it?").
+
+### Balance reconciliation
+Compare the real balance entered by the user with the app balance and offer an
+adjustment for the difference.
+
+### AI consent and usage cap
+- AI features are opt-in and the app works without them.
+- Send the minimum data: merchant text and amount direction, no IBANs or names.
+- A per-user monthly usage cap on AI calls.
+- Use a hosted provider behind a thin abstraction so it can be switched. An EU
+  region or EU provider is easier to justify once other users' data is involved.
+
+### Open banking sync
+Automatic balance and transaction updates.
+- Expected coverage, **unverified**: Santander and Revolut are standard PSD2
+  banks. Trade Republic is uncertain. My Investor is unlikely, because PSD2
+  covers payment accounts and not securities accounts. Binance is not a bank and
+  would need a read-only API key pasted by the user.
+- Aggregator pricing and availability are **not verified**. The Enable Banking
+  pricing page returned 404, and GoCardless and Tink were not checked.
+- Accessing other users' bank data is regulated, so a licensed or registered
+  provider is needed before this goes beyond personal use.
+
+### MCP server
+A thin adapter over the same domain operations, for users who prefer ChatGPT or
+Kiro. Remote use needs OAuth, which the current single-user auth does not
+provide. Build after the operations layer exists.
+
+### Estimated AI cost (assumption, not measured)
+Assumed workload: about 100k input and 15k output tokens per user per month
+(5 statements, about 500 transactions). From the provider pricing pages at the
+time of writing:
+
+| Model | Price per 1M tokens (input / output) | Cost per user per month |
+|---|---|---|
+| Claude Haiku 5.5 | $0.10 / $0.50 | about $0.02 |
+| GPT-5-mini | $0.25 / $2.00 | about $0.06 |
+| Claude Sonnet 5 | $2 / $10 | about $0.35 |
+
+### Open questions
+- Will the app stay single-user for a while, or does multi-user start soon?
+- Which aggregator, and does it cover Santander and Revolut at a viable price?
+- Can positions in investment accounts be synced at all, or only entered
+  manually or from statements?
+- Which AI provider and region, given the data is financial?
+
 ## Technical and project tasks
 
 Not functional requirements, so they have no requirement IDs.
