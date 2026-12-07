@@ -49,7 +49,6 @@ archive) and this file for the highest existing number of that prefix.
 | JOB-006 | Server cron automation for the daily job (operational). | Planned |
 | ACC-008 | Shift-click on a row of the Accounts table does not open the account in a new tab. | Defect |
 | GEN-001 | Sort, filter and search the lists of accounts, transactions, incomes and expenses, beyond the existing month filter and pagination. | Planned |
-| AUT-006 | **Security:** the middleware skips authentication for any path containing a dot. Id segments that parse as numbers with a dot (for example `/api/accounts/1.0`) therefore reach the route handlers without a session, so protected data may be readable, changeable and deletable without logging in. Found by reading the code; not yet tried against a running app. | Defect |
 | MKT-008 | Currency on asset plots. The README reports that plots always show `$` and ignore the asset's currency. Checked so far: the price chart axis and marker detail card use the asset's currency, but marker tooltips show `$` for any currency other than EUR or GBP. Other plots are not checked yet. | Defect |
 | AUT-007 | **Security:** the login compares the password as plain text against the configured value instead of a hash. | Defect |
 | INV-009 | Deleting an asset that has investments probably fails with a 500, because `Investment.asset_id` has no cascade. Not run. | Defect |
@@ -81,6 +80,7 @@ Not functional requirements, so they have no requirement IDs.
 - Create the packages `mobile`, `shared` (shared types and utilities) and `api`.
 - Deploy a production version.
 - Upload the ERD to dbdocs and update `erd.png`.
+- Build a covering automated test suite. Most areas currently have no tests.
 - Write UI requirements for two screens that are already built, taken from the
   retired Kiro specs `edit-account-details` and `investments-ui`. The
   components exist (`EditAccountForm`, `AccountInvestmentsView`,
@@ -103,7 +103,6 @@ Not functional requirements, so they have no requirement IDs.
       units and price, disables itself while submitting, shows API errors, and
       resets and refreshes the table on success.
     - A cancel action on every row that is not already cancelled.
-- Build a covering automated test suite. Most areas currently have no tests.
 - Fix the 16 existing TypeScript errors (`DataTable` `headerClassName`,
   `ZodError.errors`, `refresh`, pagination index access). Check with
   `cd apps/web && npx tsc --noEmit`.

@@ -1,8 +1,20 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
+// Static assets served from apps/web/public: image files at its root or under
+// /icons/. API paths never qualify. Any new public folder must be added here,
+// otherwise its files require a session.
+const ROOT_ASSET = /^\/[^/]+\.(svg|png|jpe?g|gif|webp|ico)$/i;
+const ICON_ASSET = /^\/icons\/[^/]+\.(svg|png|jpe?g|webp)$/i;
+
+function isStaticAsset(pathname: string): boolean {
+  if (pathname.startsWith("/api/")) return false;
+  return ROOT_ASSET.test(pathname) || ICON_ASSET.test(pathname);
+}
+
 // AUT-002 Route Protection
 // AUT-003 Access Bypass List
+// AUT-006 Dotted Paths Require Authentication
 export default auth((req) => {
   const { pathname } = req.nextUrl;
 
@@ -12,7 +24,7 @@ export default auth((req) => {
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/internal/") ||
     pathname.startsWith("/_next") ||
-    pathname.includes(".")
+    isStaticAsset(pathname)
   ) {
     return NextResponse.next();
   }
