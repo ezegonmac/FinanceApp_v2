@@ -53,8 +53,6 @@ in this project. They hold regardless of which AI coding assistant is being used
 - The **canonical** functional requirements (EARS, with stable IDs) live in
   OpenSpec: `openspec/specs/<area>/spec.md` for approved/implemented behavior,
   and `openspec/changes/<change>/` for proposed changes.
-- The **readable functional analysis** of how an area works lives in
-  `docs/current-state-assessment.md`.
 - Do **not** create an intermediate `.kiro/specs/<area>/requirements.md`. That
   step is retired: author EARS requirements directly into OpenSpec, using the
   analysis doc and resolved decisions as the source. `.kiro/specs/` is reserved
@@ -73,8 +71,7 @@ that goes stale and duplicates information that lives elsewhere.
   of project-wide conventions (e.g. that IDs are permanent).
 - Keep that information in its proper home instead: unbuilt and candidate work
   in `docs/product-backlog.md` (implemented behavior lives only in the spec);
-  migration state and decisions in
-  `docs/current-state-assessment.md`; conventions in this file and the SDD plan.
+  conventions in this file and the SDD plan.
 - A spec's `## Purpose` states what the capability is for, in behavioral terms
   only.
 - Process/scope commentary **is** appropriate in an OpenSpec **change**

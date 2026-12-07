@@ -51,6 +51,18 @@ archive) and this file for the highest existing number of that prefix.
 | GEN-001 | Sort, filter and search the lists of accounts, transactions, incomes and expenses, beyond the existing month filter and pagination. | Planned |
 | AUT-006 | **Security:** the middleware skips authentication for any path containing a dot. Id segments that parse as numbers with a dot (for example `/api/accounts/1.0`) therefore reach the route handlers without a session, so protected data may be readable, changeable and deletable without logging in. Found by reading the code; not yet tried against a running app. | Defect |
 | MKT-008 | Currency on asset plots. The README reports that plots always show `$` and ignore the asset's currency. Checked so far: the price chart axis and marker detail card use the asset's currency, but marker tooltips show `$` for any currency other than EUR or GBP. Other plots are not checked yet. | Defect |
+| AUT-007 | **Security:** the login compares the password as plain text against the configured value instead of a hash. | Defect |
+| INV-009 | Deleting an asset that has investments probably fails with a 500, because `Investment.asset_id` has no cascade. Not run. | Defect |
+| INV-010 | A pending SELL is not rechecked against current holdings when it is processed, and cancelling a completed BUY does not check later SELLs, so holdings can become negative. | Defect |
+| INV-011 | `assets/[id]/position` returns zeros for an unknown asset instead of a 404. | Defect |
+| PFA-007 | The positions `total_invested` figure ignores SELLs. | Defect |
+| PFA-008 | A position without a price counts in invested amount but not in value, so P&L is understated. | Defect |
+| PFA-009 | Operations without `executed_at` are excluded from performance but included in positions, so the two views can disagree. | Defect |
+| PFA-010 | TWR is approximated using current prices rather than prices at each cash flow. | Defect |
+| PFA-011 | Country exposure is empty for funds, ETFs and ETPs, because the Yahoo fetcher returns no country data for them. | Defect |
+
+The defects above, except where noted, were found by reading the code and have
+not been reproduced against a running app.
 
 ## Ideas without an ID yet
 
@@ -70,6 +82,11 @@ Not functional requirements, so they have no requirement IDs.
 - Deploy a production version.
 - Upload the ERD to dbdocs and update `erd.png`.
 - Build a covering automated test suite. Most areas currently have no tests.
+- Fix the 16 existing TypeScript errors (`DataTable` `headerClassName`,
+  `ZodError.errors`, `refresh`, pagination index access). Check with
+  `cd apps/web && npx tsc --noEmit`.
+- Remove the empty directory `app/api/financial-products/assets/[assetId]/investments/`.
+- Correct the misleading comment in `app/api/_lib/financialProducts/types.ts`.
 
 ## Drafts
 

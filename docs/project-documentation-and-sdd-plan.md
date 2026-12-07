@@ -219,8 +219,7 @@ Examples (using this project's established prefixes):
 - `MKT-001`: Market Data & Assets requirement.
 - `GEN-001`: Cross-cutting item whose functional area is not yet known.
 
-The full set of functional areas and their prefixes is defined in
-`docs/current-state-assessment.md` (Recommended Structure) and registered in
+The full set of functional areas and their prefixes is listed in
 `docs/product-backlog.md`.
 
 Requirement ID conventions:
@@ -245,7 +244,6 @@ in `.kiro/steering/documentation-principles.md` so they apply automatically.
    item moves between the backlog, OpenSpec changes, and OpenSpec specifications.
 3. **Area prefix when known.** Use the functional-area prefix when the area is
    known (e.g. `LED`, `INV`, `ACC`). The established area prefixes are listed in
-   `docs/current-state-assessment.md` (Recommended Structure) and reproduced in
    `docs/product-backlog.md`.
 4. **`GEN` when unknown.** Use the `GEN` prefix for cross-cutting ideas or items
    whose functional area is not yet determined.
