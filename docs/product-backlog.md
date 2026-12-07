@@ -81,6 +81,28 @@ Not functional requirements, so they have no requirement IDs.
 - Create the packages `mobile`, `shared` (shared types and utilities) and `api`.
 - Deploy a production version.
 - Upload the ERD to dbdocs and update `erd.png`.
+- Write UI requirements for two screens that are already built, taken from the
+  retired Kiro specs `edit-account-details` and `investments-ui`. The
+  components exist (`EditAccountForm`, `AccountInvestmentsView`,
+  `InvestmentsTable`, `AddInvestmentForm`), but their behavior below was not
+  checked against the code.
+  - **Edit account:** an edit button on the account detail page opens a modal
+    with the current name, icon and active status. Saving sends only the changed
+    fields, closes the modal and refreshes the page. Inputs and buttons are
+    disabled while saving, errors are shown, and an empty or whitespace-only name
+    is blocked before submitting.
+  - **Investments section** on the account detail page, below transactions:
+    - A paginated table (10 rows per page) shows ticker, type, units, unit
+      price, total, status, month and description. BUY/SELL and the
+      PENDING/COMPLETED/CANCELLED statuses are styled differently. The next
+      chunk is prefetched near the end of the loaded data.
+    - "Refresh" and "Add investment" buttons, plus loading and error states.
+    - The add form has an asset dropdown (ticker and name, with loading and
+      error states), a BUY/SELL toggle defaulting to BUY, units, unit price, an
+      optional description and a month picker. It requires an asset and positive
+      units and price, disables itself while submitting, shows API errors, and
+      resets and refreshes the table on success.
+    - A cancel action on every row that is not already cancelled.
 - Build a covering automated test suite. Most areas currently have no tests.
 - Fix the 16 existing TypeScript errors (`DataTable` `headerClassName`,
   `ZodError.errors`, `refresh`, pagination index access). Check with

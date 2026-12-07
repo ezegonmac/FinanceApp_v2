@@ -55,7 +55,7 @@ in this project. They hold regardless of which AI coding assistant is being used
   and `openspec/changes/<change>/` for proposed changes.
 - Do **not** create an intermediate `.kiro/specs/<area>/requirements.md`. That
   step is retired: author EARS requirements directly into OpenSpec, using the
-  analysis doc and resolved decisions as the source. `.kiro/specs/` is reserved
+  code and resolved decisions as the source. `.kiro/specs/` is reserved
   for Kiro-managed implementation specs only when explicitly needed.
 
 ### Keep canonical specs behavior-only
